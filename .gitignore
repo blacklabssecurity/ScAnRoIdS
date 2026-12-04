@@ -5,3 +5,41 @@ __pycache__/
 .ruff_cache/
 .coverage
 sessions/
+
+# Secure Development Baseline
+# Adapt these exclusions to individual project requirements.
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
+
+# Python local development
+venv/
+*.pyc
+
+# JavaScript local development
+node_modules/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build and test artifacts
+dist/
+build/
+coverage/
+
+# Local logs
+*.log
