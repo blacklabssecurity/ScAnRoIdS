@@ -1,0 +1,47 @@
+name: ScAnRoIdS Linux CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    name: Linux application tests and lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12.14'
+
+      - name: Install locked dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --no-input --disable-pip-version-check --only-binary=:all: --no-deps -r requirements-ci-lock.txt
+          .venv/bin/python -m pip check
+
+      - name: Run application tests with synthetic fixtures
+        run: |
+          unset SCANROIDS_NMAP_INTEGRATION SCANROIDS_LIBPCAP
+          .venv/bin/python -m pytest -q -rs tests
+
+      - name: Run Ruff lint
+        run: .venv/bin/ruff check main.py config.py core modules tests
+
+      - name: Run Ruff format check
+        run: .venv/bin/ruff format --check main.py config.py core modules tests

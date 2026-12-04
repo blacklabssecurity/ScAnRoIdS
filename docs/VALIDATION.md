@@ -2,6 +2,23 @@
 
 Validated in a Debian 13 execution environment using Python 3.12. Python 3.11 compatibility was additionally checked by parsing application sources with the 3.11 grammar; running a full interpreter/version matrix remains a downstream CI task.
 
+## Linux application CI
+
+The [application workflow](../.github/workflows/scanroids-linux.yml) runs Python
+3.12.14 on Ubuntu 24.04 with dependencies pinned in
+[requirements-ci-lock.txt](../requirements-ci-lock.txt). It runs the existing
+application pytest suite with synthetic fixtures and checks Ruff lint and format.
+The repository governance mocks run in a separate workflow.
+
+The expected application baseline is **115 passed and 30 optional skips**:
+
+- 16 offline libpcap filter checks in `tests/test_capture_filters.py`.
+- 12 offline libpcap checks in `tests/test_firewalk_capture.py`.
+- 2 opt-in Nmap integration checks in `tests/test_nmap_integration.py`.
+
+The CI test step leaves both integration opt-ins unset. It uses no live scans
+or captures.
+
 ## Automated checks
 
 **145 tests passed**, including the optional checks below:
