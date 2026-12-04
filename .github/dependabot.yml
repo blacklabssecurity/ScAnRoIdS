@@ -3,8 +3,6 @@
 # Version: 1.0
 # Purpose: Automated dependency version monitoring.
 #
-# Application-specific package ecosystems should be
-# added when deploying this template to other projects.
 
 version: 2
 
@@ -21,6 +19,24 @@ updates:
 
     target-branch: "main"
 
+    open-pull-requests-limit: 5
+
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  # Monitor the application requirements and pinned runtime and CI sets.
+  - package-ecosystem: "pip"
+    directory: "/"
+
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/New_York"
+
+    target-branch: "main"
+    versioning-strategy: "increase-if-necessary"
     open-pull-requests-limit: 5
 
     commit-message:

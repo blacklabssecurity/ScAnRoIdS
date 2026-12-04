@@ -112,7 +112,20 @@ Contributors should:
 
 Automated dependency updates must be reviewed before merging.
 
+Dependabot proposes weekly updates for GitHub Actions and pip. Keep Actions
+pinned to full commit SHAs. For pip, preserve exact pins in
+`requirements-lock.txt` and `requirements-ci-lock.txt`. Review proposed pins
+against the declared Python 3.11 minimum and verify the locked install and
+application suite on the Linux CI interpreter, Python 3.12.14. A CI pass on
+3.12 alone does not establish compatibility with 3.11.
+
 Automatically dismissed Dependabot alerts must not be interpreted as proof that a dependency is vulnerability-free.
+
+Keep real scan output, captures, and session data outside the checkout or in
+the ignored `sessions/` directory. Use synthetic data for tracked fixtures.
+Review staged files before committing, especially exported XML, JSON, and
+text copied outside session directories. Ignore rules do not protect files
+that are already tracked or force-added.
 
 ## 8. Testing and Validation
 

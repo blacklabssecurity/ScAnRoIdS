@@ -4,7 +4,23 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .coverage
+
+# Local session state and generated evidence
 sessions/
+artifacts/
+pcap/
+targets/
+logs/
+session.json
+.controller.lock
+session.db
+session.db-*
+session.legacy-backup.sqlite3
+*.pcap
+*.pcapng
+*.nmap
+*.gnmap
+!/tests/fixtures/discovery.gnmap
 
 # Secure Development Baseline
 # Adapt these exclusions to individual project requirements.
@@ -22,6 +38,8 @@ sessions/
 *.pfx
 credentials.json
 secrets/
+.netrc
+.pypirc
 
 # Python local development
 venv/
