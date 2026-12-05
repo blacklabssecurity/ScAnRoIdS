@@ -53,6 +53,10 @@ MERGE = {
     "allow_squash_merge": True, "allow_merge_commit": False,
     "allow_rebase_merge": False, "allow_auto_merge": False,
 }
+APPLICATION_CHECKS = [
+    {"context": "Linux application tests", "integration_id": 15368},
+    {"context": "lint", "integration_id": 15368},
+]
 DEPENDABOT_ALERTS = f"{API_REPO}/vulnerability-alerts"
 DEPENDABOT_UPDATES = f"{API_REPO}/automated-security-fixes"
 CODEQL = f"{API_REPO}/code-scanning/default-setup"
@@ -270,6 +274,55 @@ class RepositoryHardeningTests(unittest.TestCase):
         self.call_script("verify", "--apply", expected=1)
         self.call_script("initialize", "--apply")
         self.assertEqual(self.writes(), EXPECTED_WRITES)
+
+    def test_extra_source_bound_checks_are_preserved(self):
+        self.call_script("initialize", "--apply")
+        primary = self.state / "1.json"
+        ruleset = json.loads(primary.read_text())
+        status_checks = next(rule["parameters"] for rule in ruleset["rules"]
+                             if rule["type"] == "required_status_checks")
+        status_checks["required_status_checks"][:0] = APPLICATION_CHECKS
+        stronger_policy = json.dumps(ruleset)
+        primary.write_text(stronger_policy)
+
+        self.call_script("verify", "--confirm-manual-review")
+        for _ in range(2):
+            output = self.call_script("initialize", "--apply")
+            self.assertIn("Verified Protect-Main-Branch.", output)
+            self.assertEqual(primary.read_text(), stronger_policy)
+            self.assertEqual(self.writes(), EXPECTED_WRITES)
+
+    def test_extra_checks_do_not_mask_policy_drift(self):
+        self.call_script("initialize", "--apply")
+        primary = self.state / "1.json"
+        original_policy = primary.read_text()
+        for drift in ("missing baseline", "wrong baseline source", "unbound extra check",
+                      "strict disabled", "creation enforcement disabled", "missing deletion rule"):
+            with self.subTest(drift=drift):
+                ruleset = json.loads(original_policy)
+                params = next(rule["parameters"] for rule in ruleset["rules"]
+                              if rule["type"] == "required_status_checks")
+                baseline = params["required_status_checks"][0]
+                params["required_status_checks"] = [*APPLICATION_CHECKS, baseline]
+                if drift == "missing baseline":
+                    params["required_status_checks"].remove(baseline)
+                elif drift == "wrong baseline source":
+                    baseline["integration_id"] += 1
+                elif drift == "unbound extra check":
+                    params["required_status_checks"][0] = {"context": "Linux application tests"}
+                elif drift == "strict disabled":
+                    params["strict_required_status_checks_policy"] = False
+                elif drift == "creation enforcement disabled":
+                    params["do_not_enforce_on_create"] = True
+                elif drift == "missing deletion rule":
+                    ruleset["rules"] = [rule for rule in ruleset["rules"] if rule["type"] != "deletion"]
+                primary.write_text(json.dumps(ruleset))
+
+                for script, argument in (("verify", "--confirm-manual-review"),
+                                         ("initialize", "--apply")):
+                    output = self.call_script(script, argument, expected=1)
+                    self.assertIn("Protect-Main-Branch differs from the approved policy", output)
+                self.assertEqual(self.writes(), EXPECTED_WRITES)
 
     def test_wrong_identity_fails_before_writes(self):
         (self.state / "wrong-identity").touch()
