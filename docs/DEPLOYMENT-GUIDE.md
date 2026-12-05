@@ -77,6 +77,13 @@ owner to bypass its branch update restriction. Both target the default branch.
 Each apply operation is followed by a read-back. A repeat apply skips settings
 already in the desired state.
 
+An existing `Protect-Main-Branch` ruleset may require additional checks with
+explicit GitHub App IDs. Both scripts require the baseline check's exact
+context and App ID, strict status-check enforcement, and the rest of the
+approved ruleset policy. The initializer preserves the existing check list.
+The scripts verify the baseline check run on the default branch. Review any
+additional check runs as part of the owner review.
+
 Repository-wide Actions must already be enabled. The scripts manage selected
 Actions, full commit SHA pinning, maintainer approval for fork PR workflows
 from all external contributors, and a 90-day maximum for artifact and log
