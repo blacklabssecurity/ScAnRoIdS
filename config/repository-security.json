@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "blacklabssecurity/Secure-Development-Template",
+    "revision": "e6cac5a035f673945c33a87cfe342108e38562cd",
+    "repository_api": "https://api.github.com/repos/blacklabssecurity/Secure-Development-Template",
+    "rulesets_api": "https://api.github.com/repos/blacklabssecurity/Secure-Development-Template/rulesets?includes_parents=true",
+    "policy_documents": [
+      "AGENTS.md",
+      "docs/BRANCH-PROTECTION.md",
+      "docs/SECURITY-ARCHITECTURE.md",
+      "SECURITY.md"
+    ]
+  },
+  "verified_repository_settings": {
+    "default_branch": "main",
+    "is_template": true,
+    "allow_squash_merge": true,
+    "allow_merge_commit": true,
+    "allow_rebase_merge": true,
+    "allow_auto_merge": false,
+    "delete_branch_on_merge": false
+  },
+  "rulesets": [
+    {
+      "path": "rulesets/protect-main-branch.json",
+      "source_api": "https://api.github.com/repos/blacklabssecurity/Secure-Development-Template/rulesets/28426925",
+      "bypass_policy_source": "docs/BRANCH-PROTECTION.md#4-primary-branch-protection-ruleset"
+    },
+    {
+      "path": "rulesets/owner-only-merge.json",
+      "source_api": "https://api.github.com/repos/blacklabssecurity/Secure-Development-Template/rulesets/28517082",
+      "bypass_policy_source": "docs/BRANCH-PROTECTION.md#51-independent-merge-restriction-ruleset"
+    }
+  ],
+  "verified_repository_files": {
+    "baseline_workflow": {
+      "path": ".github/workflows/baseline-validation.yml",
+      "token_permissions": {
+        "contents": "read"
+      },
+      "required_check": "Validate Secure Development Baseline"
+    },
+    "codeowners": ".github/CODEOWNERS",
+    "dependabot_version_updates": ".github/dependabot.yml"
+  },
+  "documented_policy": {
+    "owner_authorizes_final_merge": true,
+    "development_identity": {
+      "separate_from_owner": true,
+      "administration": false,
+      "protected_branch_bypass": false
+    },
+    "actions": {
+      "default_workflow_permissions": "read",
+      "can_approve_pull_request_reviews": false,
+      "pin_actions_to_full_commit_sha": true,
+      "allowed_actions": "selected",
+      "selected_actions": {
+        "github_owned_allowed": true,
+        "verified_allowed": false,
+        "patterns_allowed": []
+      },
+      "artifact_and_log_retention_max_days": 90,
+      "fork_pr_contributor_approval": "all_external_contributors"
+    },
+    "private_vulnerability_reporting": true,
+    "enable_where_supported": [
+      "secret_scanning",
+      "secret_scanning_push_protection",
+      "dependabot_alerts",
+      "dependency_analysis",
+      "dependabot_security_updates",
+      "codeql_default_setup"
+    ],
+    "merge": {
+      "allow_squash_merge": true,
+      "allow_merge_commit": false,
+      "allow_rebase_merge": false,
+      "allow_auto_merge": false
+    },
+    "advanced_security_owner_review": {
+      "product_entitlement_and_configuration": "Verify applicable GitHub Advanced Security, GitHub Code Security and GitHub Secret Protection entitlements and inherited configurations. Licensing and organization configuration changes require separate owner review.",
+      "dependency_graph": "Verify dependency analysis coverage in GitHub Settings. The alerts enable endpoint enables the dependency graph, and the graph has no standalone repository setting in this script.",
+      "dependabot_version_updates": "Review the repository Dependabot configuration and covered ecosystems separately from security updates.",
+      "codeql_advanced_setup": "Preserve existing advanced CodeQL workflows, organization configurations, and external CodeQL uploads. Owner confirmation is required before enabling default setup on an unconfigured repository.",
+      "codeql_effective_coverage": "Confirm successful analyses, expected languages and query coverage, and any required code scanning merge protection.",
+      "secret_scanning_options": "Review non-provider and custom patterns, validity checks, push protection bypass and delegated review settings where applicable. Preserve stricter existing policy."
+    }
+  },
+  "unreadable_live_settings": {
+    "ruleset_bypass_actors": "Both ruleset responses omitted bypass_actors. The API reported current_user_can_bypass=never for the development connection on both.",
+    "legacy_branch_protection": "The branch protection endpoint returned HTTP 403 for the development connection.",
+    "actions_settings": "The connector rejected the repository Actions permissions and workflow permissions endpoints.",
+    "vulnerability_reporting_and_dependabot": "The connector rejected the private vulnerability reporting, vulnerability alerts, and automated security fixes endpoints.",
+    "security_and_analysis": "Repository metadata omitted security_and_analysis. Secret scanning, push protection, and other security and analysis feature states were unverified."
+  },
+  "deployment": {
+    "owner_actor_resolution": {
+      "token": "${AUTHORIZED_OWNER_USER_ID}",
+      "instructions": [
+        "Have the deploying owner identify the individual authorized to merge in the destination. For a user-owned repository, confirm the login against the destination repository owner. For an organization-owned repository, require the organization's explicit selection of one individual.",
+        "Read GET /users/{login}, confirm the verified account is the intended individual user, and replace the entire token value with that account's positive integer id. Update CODEOWNERS for the destination owner.",
+        "Stop deployment if the identity cannot be verified, the actor is the development identity, the token remains unresolved, or the destination does not support an individual User bypass."
+      ]
+    },
+    "preflight": [
+      "Treat the ruleset files as deployment templates. Only the deploying owner may render and apply them.",
+      "Inspect the destination's effective rules, bypass actors, Actions policy and security features. Preserve all existing protections and resolve any drift with the owner before activation.",
+      "Confirm the required baseline check succeeds with the destination branch and expected integration. Preserve its exact context, source binding and strict policy. Resolve any destination-specific workflow branch filter before requiring the check.",
+      "Verify the fully rendered Owner-Only-Merge bypass has exactly one individual owner with always mode. Verify Protect-Main-Branch remains active with an empty bypass list.",
+      "Verify enforcement with separate owner and development identities in an authorized disposable sandbox before declaring the destination compliant."
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# Secure Development Baseline
+# Primary repository ownership
+
+* @blacklabssecurity
+
+# Security and repository governance
+/.github/ @blacklabssecurity
+/AGENTS.md @blacklabssecurity
+/SECURITY.md @blacklabssecurity
+/CONTRIBUTING.md @blacklabssecurity
+/README.md @blacklabssecurity

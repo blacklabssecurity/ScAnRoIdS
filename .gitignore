@@ -4,4 +4,60 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .coverage
+
+# Local session state and generated evidence
 sessions/
+artifacts/
+pcap/
+targets/
+logs/
+session.json
+.controller.lock
+session.db
+session.db-*
+session.legacy-backup.sqlite3
+*.pcap
+*.pcapng
+*.nmap
+*.gnmap
+!/tests/fixtures/discovery.gnmap
+
+# Secure Development Baseline
+# Adapt these exclusions to individual project requirements.
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets/
+.netrc
+.pypirc
+
+# Python local development
+venv/
+*.pyc
+
+# JavaScript local development
+node_modules/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build and test artifacts
+dist/
+build/
+coverage/
+
+# Local logs
+*.log

@@ -1,0 +1,25 @@
+{
+  "name": "Owner-Only-Merge",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "~DEFAULT_BRANCH"
+      ]
+    }
+  },
+  "rules": [
+    {
+      "type": "update"
+    }
+  ],
+  "bypass_actors": [
+    {
+      "actor_id": "${AUTHORIZED_OWNER_USER_ID}",
+      "actor_type": "User",
+      "bypass_mode": "always"
+    }
+  ]
+}
