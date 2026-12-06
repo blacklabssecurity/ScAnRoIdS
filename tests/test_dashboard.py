@@ -62,6 +62,29 @@ def test_authenticated_api_shows_host_only_inventory_and_specific_tactical_comma
     assert not data["active"]
 
 
+def test_proxy_cookies_are_secure_and_sessions_expire_on_restart(ctx):
+    first = create_app(ctx, "test-password", secure_cookie=True)
+    client = first.test_client()
+    response = login(client)
+    cookie = client.get_cookie("session")
+    assert cookie is not None and cookie.secure and cookie.http_only
+    assert "Secure" in response.headers["Set-Cookie"]
+
+    restarted = create_app(ctx, "new-password", secure_cookie=True).test_client()
+    restarted.set_cookie("session", cookie.value, secure=True)
+    assert restarted.get("/api/state", base_url="https://localhost").status_code == 401
+
+
+def test_idle_event_stream_sends_browser_visible_heartbeat(app):
+    client = app.test_client()
+    login(client)
+    response = client.get("/api/events?after=999999", buffered=False)
+    try:
+        assert b"event: heartbeat" in next(iter(response.response))
+    finally:
+        response.close()
+
+
 def test_files_are_authenticated_and_contained(app, ctx, tmp_path):
     path = ctx.dirs["logs"] / "evidence.log"
     path.write_text("evidence")

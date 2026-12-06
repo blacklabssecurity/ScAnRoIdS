@@ -12,6 +12,27 @@ import os
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_live_output(page, db):
+    from core.database import event, set_status
+
+    expect(page.locator("#stream-status")).to_have_text("Live output connected")
+    set_status(db, "Discovery complete", phase="1 / discovery")
+    event(db, "Synthetic discovery output")
+    expect(page.locator("#logs")).to_contain_text("Synthetic discovery output")
+
+    # Let the active SSE request finish and block subsequent connections.
+    page.route("**/api/events?**", lambda route: route.abort())
+    expect(page.locator("#stream-status")).to_contain_text("reconnecting", timeout=25_000)
+    set_status(db, "Audit running", phase="2 / audit")
+    event(db, "Synthetic audit output after reconnect")
+    page.unroute("**/api/events?**")
+    expect(page.locator("#stream-status")).to_have_text("Live output connected", timeout=15_000)
+    expect(page.locator("#logs")).to_contain_text("Synthetic audit output after reconnect")
+    expect(page.locator("#phase")).to_have_text("2 / audit")
+    expect(page.locator("#last-event")).to_contain_text("Last terminal output:")
+    assert page.locator("#logs").inner_text().count("Synthetic discovery output") == 1
+
+
 def main():
     url = os.environ.get("SCANROIDS_TEST_URL", "http://127.0.0.1:8888")
     password = os.environ["SCANROIDS_TEST_PASSWORD"]
@@ -27,6 +48,8 @@ def main():
         expect(page.locator("#service-count")).to_have_text("4")
         expect(page.locator("#host-count")).to_have_text("3")
         expect(page.locator("#uncertain-count")).to_have_text("1")
+        if db := os.environ.get("SCANROIDS_TEST_SYNTHETIC_DB"):
+            check_live_output(page, db)
         page.get_by_label("Port state", exact=True).select_option("uncertain")
         expect(page.locator("#service-rows tr")).to_have_count(1)
         expect(page.locator("#service-rows")).to_contain_text("open|filtered")

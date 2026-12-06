@@ -17,10 +17,10 @@ Instructor terminal / saved course profile
                                  |                  |
                                  +---- SQLite ------+
                                          |
-                              authenticated LAN viewers
+                              authenticated dashboard viewers
 ```
 
-The dashboard uses local static assets, an event stream for logs and periodic result snapshots. Filtering, sorting, pagination and selected tab are stored in each viewer browser per session. It works without internet access after installation.
+The dashboard uses local static assets, an event stream for logs and periodic result snapshots. Filtering, sorting, pagination and selected tab are stored in each viewer browser per session. It works without internet access after installation. See [viewer connections](VIEWER-ACCESS.md) for loopback and HTTPS proxy paths.
 
 ## Persistent data
 

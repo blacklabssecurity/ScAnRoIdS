@@ -10,7 +10,6 @@ from functools import wraps
 import json
 import logging
 from logging.handlers import RotatingFileHandler
-import os
 from pathlib import Path
 import secrets
 import shlex
@@ -192,12 +191,7 @@ def snapshot(ctx):
 def create_app(ctx, password=None, secure_cookie=False):
     ctx.db_path = init_db(ctx)
     app = Flask(__name__, template_folder="../web/templates", static_folder="../web/static")
-    key_path = ctx.base_path / ".viewer-secret"
-    if not key_path.exists():
-        fd = os.open(key_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        with os.fdopen(fd, "w") as stream:
-            stream.write(secrets.token_hex(32))
-    app.secret_key = key_path.read_text().strip()
+    app.secret_key = secrets.token_bytes(32)
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -205,9 +199,7 @@ def create_app(ctx, password=None, secure_cookie=False):
         MAX_CONTENT_LENGTH=16384,
         PERMANENT_SESSION_LIFETIME=28800,
     )
-    app.config["PASSWORD_HASH"] = generate_password_hash(
-        password or f"{ctx.customer}_{datetime.now().year}"
-    )
+    app.config["PASSWORD_HASH"] = generate_password_hash(password or secrets.token_urlsafe(24))
     attempts = {}
     attempts_lock = threading.Lock()
 
@@ -320,7 +312,7 @@ def create_app(ctx, password=None, secure_cookie=False):
                     cursor = row["id"]
                     yield f"id: {cursor}\ndata: {json.dumps(dict(row))}\n\n"
                 if not rows:
-                    yield ": heartbeat\n\n"
+                    yield "retry: 1000\nevent: heartbeat\ndata: {}\n\n"
                     time.sleep(1)
 
         return Response(stream(), mimetype="text/event-stream", headers={"X-Accel-Buffering": "no"})
@@ -359,17 +351,24 @@ def create_app(ctx, password=None, secure_cookie=False):
     return app
 
 
-def start_dashboard(ctx, host="0.0.0.0", port=8888, password=None, threads=32):
+def start_dashboard(
+    ctx, host="127.0.0.1", port=8888, password=None, threads=32, *, secure_cookie=False
+):
     """Waitress serves multiple LAN viewers; terminal owns the server lifetime."""
     from waitress import create_server
 
-    app = create_app(ctx, password)
+    app = create_app(ctx, password, secure_cookie=secure_cookie)
     handler = RotatingFileHandler(
         ctx.dirs["logs"] / "dashboard.log", maxBytes=5 * 1024 * 1024, backupCount=3
     )
     app.logger.addHandler(handler)
     logging.getLogger("waitress").addHandler(handler)
-    server = create_server(app, host=host, port=port, threads=threads)
+    proxy = (
+        {"trusted_proxy": "127.0.0.1", "trusted_proxy_headers": {"x-forwarded-for"}}
+        if secure_cookie and host == "127.0.0.1"
+        else {}
+    )
+    server = create_server(app, host=host, port=port, threads=threads, **proxy)
     thread = threading.Thread(target=server.run, name="dashboard", daemon=True)
     thread.start()
     return server
