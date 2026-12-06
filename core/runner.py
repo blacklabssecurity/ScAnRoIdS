@@ -189,7 +189,7 @@ def capture_packet_count(text):
 
 
 @contextmanager
-def packet_capture(ctx, stem, capture_filter, *, interface=None, metadata=None):
+def packet_capture(ctx, stem, capture_filter, *, interface=None, metadata=None, pcap_stem=None):
     """Wait for dumpcap readiness, drain on SIGINT, and retain diagnostic evidence."""
     ctx.capture_result = None
     if not ctx.capture:
@@ -198,7 +198,7 @@ def packet_capture(ctx, stem, capture_filter, *, interface=None, metadata=None):
     interface = interface or ctx.interface
     if not interface:
         raise ValueError("Select a capture interface or use --interface any")
-    path = ctx.dirs["pcap"] / (stem + ".pcapng")
+    path = ctx.dirs["pcap"] / ((pcap_stem or stem) + ".pcapng")
     log = ctx.dirs["logs"] / (stem + "_capture.log")
     report_path = ctx.dirs["artifacts"] / (stem + "_capture.json")
     command = ["dumpcap", "-i", interface, "-w", str(path), "-f", capture_filter, "-q"]

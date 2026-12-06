@@ -23,6 +23,8 @@ import shutil
 import signal
 import sqlite3
 import sys
+import webbrowser
+from urllib.request import urlopen
 
 from config import SCAN_LIBRARY, get_banner
 from core.context import DEFAULT_ROOT, ScanContext
@@ -110,6 +112,9 @@ def arguments(argv=None):
     )
     parser.add_argument("--no-capture", action="store_true")
     parser.add_argument("--no-dashboard", action="store_true")
+    parser.add_argument(
+        "--no-browser", action="store_true", help="Do not open the dashboard browser"
+    )
     parser.add_argument(
         "--view-only",
         action="store_true",
@@ -547,8 +552,40 @@ def external_tools(ctx):
         )
 
 
+def select_discovered_targets(ctx):
+    choices = []
+    root = ctx.dirs["targets"].resolve()
+    for category in ("all", "windows", "linux", "network"):
+        path = root / f"hosts_{category}.txt"
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
+            continue
+        try:
+            targets = target_tokens(["-iL", str(path)])
+            # Session exports represent individual discovered hosts.
+            for target in targets:
+                ipaddress.ip_address(target)
+        except (OSError, ValueError):
+            log_warn(f"Skipping invalid session target list: {path.name}")
+            continue
+        choices.append((category, targets))
+    if not choices:
+        return None
+    for number, (category, _) in enumerate(choices, 1):
+        print(f"{number}) {category.title()} hosts already discovered")
+    manual = len(choices) + 1
+    print(f"{manual}) Manually enter targets or use a different list")
+    selected = ask("Target source (Enter for manual):").strip()
+    if selected in ("", str(manual)):
+        return None
+    for number, (_, targets) in enumerate(choices, 1):
+        if selected == str(number):
+            return targets
+    raise ValueError("Unknown target source")
+
+
 def execute_selection(ctx, choice, args):
     profile = SCAN_LIBRARY[choice]
+    reused_targets = None
     if choice == "61":
         from modules.firewalker import run_firewalk, scan_flags
 
@@ -584,13 +621,18 @@ def execute_selection(ctx, choice, args):
     if choice == "60":
         targets = select_hunt_scope(ctx, args)
     elif phase == 1:
-        text = args.targets or ask("Targets (IP, CIDR, last-octet range or -iL file):")
-        targets = target_tokens(text)
+        if choice == "40" and not args.targets and not _BATCH:
+            reused_targets = select_discovered_targets(ctx)
+        targets = reused_targets or target_tokens(
+            args.targets or ask("Targets (IP, CIDR, last-octet range or -iL file):")
+        )
     else:
         targets = []
     profile, targets = prepare_profile(ctx, choice, args, targets)
     if profile is None:
         return
+    if reused_targets:
+        profile = dict(profile, flags=profile["flags"] + " -Pn")
     if args.dry_run:
         print_plan(ctx, choice, profile, targets)
         return True
@@ -683,7 +725,7 @@ def run(args):
         server = None
         navigation_token = None
         try:
-            log_note(f"Session directory: {ctx.base_path}")
+            notes = [f"Session directory: {ctx.base_path}"]
             if args.resume:
                 pre_flight_check(ctx)
             # Refresh the managed guide on resume; do not leave stale recipes
@@ -713,9 +755,27 @@ def run(args):
                     if ctx.interface
                     else "127.0.0.1"
                 )
-                log_success(f"Viewer: http://{address}:{args.port} | Username: operator")
+                address = f"[{address}]" if ":" in address else address
+                notes.append(f"Viewer: http://{address}:{args.port} | Username: operator")
+                if (
+                    not args.no_browser
+                    and not _BATCH
+                    and not args.exit_after
+                    and sys.stdin.isatty()
+                ):
+                    local = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(args.host, args.host)
+                    local = f"[{local}]" if ":" in local else local
+                    url = f"http://{local}:{server.effective_port}/login"
+                    try:
+                        with urlopen(url, timeout=2):
+                            webbrowser.open(url)
+                    except (OSError, webbrowser.Error):
+                        log_warn("Could not open the dashboard automatically.")
                 # Keep the credential out of the shared dashboard/event log.
                 print(f"[i] Viewer password: {password}", flush=True)
+            session_notes = "\n".join(notes) + "\n"
+            if args.view_only or args.exit_after or args.scan:
+                print(session_notes, end="")
             navigation_token = _SESSION_NAVIGATION.set(True)
             if args.scan:
                 try:
@@ -733,7 +793,7 @@ def run(args):
                 return 0
             while True:
                 if not args.view_only:
-                    print(get_banner())
+                    print(get_banner(session_notes))
                 commands = "i=import, p=audit plan, c=compare, a=PCAP analysis"
                 if not args.view_only:
                     commands += ", t=external tools"

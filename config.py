@@ -227,7 +227,7 @@ SCAN_LIBRARY = {
     ),
     "50": profile(
         "Aggressive Audit",
-        "-Pn -n -vv -sV --version-all --script vuln,auth,default,discovery --script-trace",
+        "-Pn -n -v -sV --version-all --script vuln,auth,default,discovery",
         phase=2,
     ),
     "51": profile(
@@ -289,7 +289,7 @@ UDP_SUGGESTIONS = {
 }
 
 
-def get_banner():
+def get_banner(session_notes=""):
     """The supplied specification's menu text and numbering are preserved verbatim."""
     banner = f"""
 {BLUE}{BOLD}| ============================== - S - c - A - n - R - o - I - d - S - =============================== |{RESET}
@@ -354,7 +354,7 @@ def get_banner():
 {BLUE}{BOLD}| ==================================================================================================== |{RESET}
 
 {YELLOW}NOTES:{RESET}
-*** Scans noted with a {YELLOW}[P]roxy{RESET} can be executed through Proxychains: Full TCP Connection (-sT).   ***
+{session_notes}*** Scans noted with a {YELLOW}[P]roxy{RESET} can be executed through Proxychains: Full TCP Connection (-sT).   ***
 *** Scans noted with a {YELLOW}[E]vasive{RESET} make attemps to disguise the layer 2 and 3 source.              ***
 *** Scans noted with a {YELLOW}[N]oisey{RESET} can be extremely loud on the net. Want stealth? This ain't it... ***
 *** Scans noted with a {YELLOW}[S]ilent{RESET} are less intrusive. Discovery through passive segemnt traffic.   ***

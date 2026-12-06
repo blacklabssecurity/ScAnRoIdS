@@ -7,6 +7,7 @@ Purpose: Validate Nmap jobs, pair scans with capture, import results and run sco
 
 import ipaddress
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from core.capture import capture_plan, firewalk_filter
 from core.parser import parse_results
 from core.planner import audit_plan, audit_flags
 from core.runner import identifier, packet_capture, run_command
-from core.system import get_local_ips, nmap_to_bpf, target_tokens
+from core.system import get_local_ips, get_operator, nmap_to_bpf, target_tokens
 
 
 def validate_flags(flags):
@@ -229,7 +230,15 @@ def deploy_scan(ctx, targets, scan_meta, phase_num, choice, flags=None):
     preflight(args, ctx, scripts, proxy)
     targets = target_tokens(targets)
     kind = "audit" if phase_num == 2 else "discovery"
-    stem = f"{kind}_{ctx.customer}_{identifier()}_{choice}"
+    job_id = identifier()
+    stem = f"{kind}_{ctx.customer}_{job_id}_{choice}"
+    timestamp, unique = job_id.rsplit("_", 1)
+    target_label = targets[0] if len(targets) == 1 else f"{len(targets)}-targets"
+    target_label = re.sub(r"[^A-Za-z0-9._-]", "-", target_label)[:80]
+    operator = re.sub(r"[^A-Za-z0-9._-]", "-", get_operator())[:40]
+    pcap_stem = f"{kind}_{ctx.customer}_{timestamp}_{target_label}_{operator}_{choice}"
+    if (ctx.dirs["pcap"] / (pcap_stem + ".pcapng")).exists():
+        pcap_stem = f"{pcap_stem}_{unique}"
     output = ctx.dirs["artifacts"] / stem
     command = build_command(args, targets, output, get_local_ips(), proxy)
     bpf = capture_filter(scan_meta, targets, args) if ctx.capture else ""
@@ -257,11 +266,21 @@ def deploy_scan(ctx, targets, scan_meta, phase_num, choice, flags=None):
         )
         for route in routes:
             event(ctx.db_path, "Route evidence: " + str(route))
+    set_status(
+        ctx.db_path,
+        "Preparing scan",
+        scan_label=f"Scan {choice} - {scan_meta.get('name', 'Custom')}",
+    )
     result = None
     parsed_open = 0
     try:
         with packet_capture(
-            ctx, stem, bpf, interface=interface, metadata={"targets": targets, "routes": routes}
+            ctx,
+            stem,
+            bpf,
+            interface=interface,
+            metadata={"targets": targets, "routes": routes},
+            pcap_stem=pcap_stem,
         ):
             phase_label = f"{phase_num} / {kind}" + (
                 " · " + scan_meta["progress"] if scan_meta.get("progress") else ""

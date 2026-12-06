@@ -61,6 +61,20 @@ def test_menu_ids_match_supplied_specification():
         assert key + "." in get_banner()
 
 
+def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, monkeypatch):
+    from main import select_discovered_targets
+
+    root = ctx.dirs["targets"]
+    (root / "hosts_all.txt").write_text("192.0.2.10\n")
+    (root / "hosts_windows.txt").touch()
+    (root / "hosts_linux.txt").write_text("192.0.2.20\n")
+    (root / "hosts_network.txt").symlink_to(root / "hosts_all.txt")
+    monkeypatch.setattr("main.ask", lambda _: "2")
+    assert select_discovered_targets(ctx) == ["192.0.2.20"]
+    monkeypatch.setattr("main.ask", lambda _: "3")
+    assert select_discovered_targets(ctx) is None
+
+
 def test_argv_preserves_quotes_and_expands_input_file(tmp_path):
     hosts = tmp_path / "host list.txt"
     hosts.write_text("192.0.2.10 # note\n192.0.2.11\n")
