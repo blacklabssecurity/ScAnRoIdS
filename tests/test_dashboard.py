@@ -6,10 +6,12 @@ Purpose: Verify authenticated viewing, artifact containment, streaming and topol
 
 from datetime import datetime, timedelta, timezone
 import re
+import sys
 import pytest
 from core.dashboard import create_app, topology
 from core.database import connect, event, now
 from core.parser import import_scan
+from core.runner import run_command
 
 
 def login(client, password="test-password"):
@@ -91,6 +93,37 @@ def test_event_stream_replays_by_id(app, ctx):
     chunk = next(iter(response.response)).decode()
     assert "second event" in chunk and "first event" not in chunk
     response.close()
+
+
+def test_audit_output_replays_after_discovery_cursor(app, ctx):
+    event(ctx.db_path, "Discovery finished")
+    with connect(ctx.db_path) as conn:
+        cursor = conn.execute("SELECT MAX(id) FROM events").fetchone()[0]
+    run_command(
+        ctx,
+        [sys.executable, "-c", "print('controlled audit stdout')"],
+        phase="2 / audit",
+        tool="test",
+    )
+    client = app.test_client()
+    login(client)
+    response = client.get("/api/events", headers={"Last-Event-ID": str(cursor)}, buffered=False)
+    try:
+        chunks = iter(response.response)
+        assert b"Discovery finished" not in next(chunks)
+        assert b"controlled audit stdout" in next(chunks)
+    finally:
+        response.close()
+
+
+def test_gallery_shows_saved_screenshots_only_to_authenticated_viewers(app, ctx):
+    screenshots = ctx.dirs["artifacts"] / "screenshots"
+    screenshots.mkdir()
+    (screenshots / "saved.png").write_bytes(b"synthetic screenshot")
+    client = app.test_client()
+    assert client.get("/gallery").status_code == 302
+    login(client)
+    assert b"saved.png" in client.get("/gallery").data
 
 
 def test_topology_requires_traceroute_not_ttl_guesses(ctx, fixture_xml):

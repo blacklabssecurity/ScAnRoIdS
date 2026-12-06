@@ -71,6 +71,9 @@ def init_db(ctx):
             id TEXT PRIMARY KEY, kind TEXT, target TEXT, status TEXT, created TEXT,
             json_path TEXT, data TEXT);
         """)
+        session_columns = {r[1] for r in conn.execute("PRAGMA table_info(session_info)")}
+        if "scan_label" not in session_columns:
+            conn.execute("ALTER TABLE session_info ADD COLUMN scan_label TEXT")
         import_columns = {r[1] for r in conn.execute("PRAGMA table_info(imports)")}
         if "parser_version" not in import_columns:
             conn.execute("ALTER TABLE imports ADD COLUMN parser_version INTEGER NOT NULL DEFAULT 1")
@@ -92,7 +95,8 @@ def init_db(ctx):
         conn.execute("""INSERT OR IGNORE INTO hosts(ip,state,os,ttl,hops,hostnames,updated)
                      SELECT ip,'up',os_guess,ttl,hops,'[]',last_seen FROM scan_results""")
         conn.execute(
-            """INSERT OR IGNORE INTO session_info VALUES
+            """INSERT OR IGNORE INTO session_info
+                     (id,operator,customer,start_time,nmap_syntax,scan_phase,status,artifact_dir,is_active) VALUES
                      (1,?,?,?,?,?,?,?,0)""",
             (
                 ctx.operator,
@@ -116,7 +120,7 @@ def event(db, message):
         )
 
 
-def set_status(db, status, active=False, phase=None, command=None):
+def set_status(db, status, active=False, phase=None, command=None, scan_label=None):
     with connect(db) as conn:
         conn.execute(
             "UPDATE session_info SET status=?,is_active=? WHERE id=1",
@@ -124,6 +128,8 @@ def set_status(db, status, active=False, phase=None, command=None):
         )
         if phase is not None:
             conn.execute("UPDATE session_info SET scan_phase=? WHERE id=1", (str(phase),))
+        if scan_label is not None:
+            conn.execute("UPDATE session_info SET scan_label=? WHERE id=1", (scan_label,))
         if command is not None:
             conn.execute("UPDATE session_info SET nmap_syntax=? WHERE id=1", (command,))
 

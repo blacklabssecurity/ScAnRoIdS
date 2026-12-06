@@ -444,6 +444,8 @@ function render(data) {
   $("juicy").textContent =
     [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
   $("phase").textContent = meta.scan_phase;
+  $("scan-label").textContent = meta.scan_label || "";
+  $("scan-label").hidden = !meta.scan_label;
   $("status").textContent = meta.status;
   $("operator").textContent = meta.operator;
   $("started").textContent = new Date(meta.start_time).toLocaleString();
@@ -468,26 +470,7 @@ function render(data) {
     hostBody.append(tr);
   });
   if (!data.hosts.length) emptyBody(hostBody, 5, "No hosts recorded yet.");
-  const artifact = $("artifact-list");
-  artifact.replaceChildren();
-  const screenshots = data.artifacts.filter((f) =>
-    /\.(png|jpe?g|webp)$/i.test(f.path),
-  );
-  if (screenshots.length) {
-    const gallery = el("a", "Open screenshot gallery ↗");
-    gallery.href = "/gallery";
-    artifact.append(gallery);
-  }
-  data.artifacts.forEach((f) => {
-    const div = el("div", undefined, "file-row");
-    div.append(
-      fileLink(f.path),
-      el("span", `${(f.size / 1024).toFixed(1)} KB`, "muted small"),
-    );
-    artifact.append(div);
-  });
-  if (!data.artifacts.length)
-    artifact.append(el("p", "No artifacts yet.", "muted"));
+  renderArtifacts(data.artifacts);
   const jobs = $("job-rows");
   jobs.replaceChildren();
   data.jobs.forEach((job) => {
@@ -515,6 +498,28 @@ function render(data) {
     ),
   );
 }
+let artifacts = [];
+function artifactType(path) {
+  return path.match(/\.[^./]+$/)?.[0].toLowerCase() || "";
+}
+function renderArtifacts(files) {
+  artifacts = files;
+  const select = $("artifact-type");
+  const selected = select.value;
+  const types = [...new Set(files.map((f) => artifactType(f.path)))].filter(Boolean).sort();
+  select.replaceChildren(new Option("All types", ""), ...types.map((type) => new Option(type, type)));
+  select.value = types.includes(selected) ? selected : "";
+  const list = $("artifact-list");
+  list.replaceChildren();
+  const visible = files.filter((f) => !select.value || artifactType(f.path) === select.value);
+  visible.forEach((f) => {
+    const div = el("div", undefined, "file-row");
+    div.append(fileLink(f.path), el("span", `${(f.size / 1024).toFixed(1)} KB`, "muted small"));
+    list.append(div);
+  });
+  if (!visible.length) list.append(el("p", "No artifacts yet.", "muted"));
+}
+$("artifact-type").addEventListener("change", () => renderArtifacts(artifacts));
 async function refresh() {
   try {
     const response = await fetch("/api/state");
