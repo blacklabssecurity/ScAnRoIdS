@@ -46,12 +46,7 @@ Install optional tools individually as needed. Package availability and naming c
 
 ## LAN viewers
 
-The dashboard listens on port **8888**, configurable with `--host` and `--port`. Permit this port through your lab firewall. It uses one shared viewer identity and a threaded Waitress server; scanning stays in the instructor terminal. Default credentials follow the requested design:
-
-- Username: `operator`
-- Password: `<customer>_<current-year>` (customer is the normalized session name)
-
-Set `SCANROIDS_PASSWORD` in the instructor process's environment to override it. The password is printed only to the terminal, not the dashboard event stream. Direct LAN access uses HTTP; an existing TLS reverse proxy can provide HTTPS when required. The authenticated screenshot gallery is at `/gallery` on the same dashboard port. Gowitness's standalone report server is **not** exposed automatically on unauthenticated port 8889.
+The dashboard binds to `127.0.0.1:8888` by default. For other workstations, follow the [HTTPS reverse proxy guide](VIEWER-ACCESS.md). Use the `operator` username and the password printed in the instructor terminal. Set `SCANROIDS_PASSWORD` to supply your own password. The authenticated screenshot gallery lives at `/gallery`.
 
 For local use of Gowitness's richer report UI, run it separately against the retained database:
 

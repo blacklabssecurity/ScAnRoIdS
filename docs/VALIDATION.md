@@ -72,6 +72,8 @@ SCANROIDS_TEST_PASSWORD='your-demo-password' \
 .venv/bin/python tests/browser_smoke.py
 ```
 
+To test live output replay as well, set `SCANROIDS_TEST_SYNTHETIC_DB` to the disposable demo's `artifacts/session.db` and run with `PYTHONPATH=.`. The test writes synthetic discovery and audit events and interrupts the stream between them. Use a fresh demo database for each run.
+
 Set `SCANROIDS_CHROMIUM` if your browser is elsewhere. Install Playwright's Chromium separately if you prefer its bundled browser.
 
 ## Lab acceptance still needed

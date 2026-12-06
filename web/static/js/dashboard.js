@@ -721,20 +721,41 @@ function renderAnalysis(health) {
     container.append(div);
   });
 }
-const source = new EventSource("/api/events");
-source.onmessage = (message) => {
-  const record = JSON.parse(message.data);
-  if (record.id <= cursor) return;
-  cursor = record.id;
-  const logs = $("logs");
-  const text = record.message.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
-  logs.textContent = (
-    logs.textContent +
-    text +
-    (text.endsWith("\n") ? "" : "\n")
-  ).slice(-100000);
-  if (scrollLogs) logs.scrollTop = logs.scrollHeight;
-};
+let source;
+let lastSignal = 0;
+const streamStatus = $("stream-status");
+function openEventStream() {
+  lastSignal = Date.now();
+  source = new EventSource(`/api/events?after=${cursor}`);
+  source.onopen = streamAlive;
+  source.addEventListener("heartbeat", streamAlive);
+  source.onerror = () => {
+    streamStatus.textContent = "Live output reconnecting…";
+  };
+  source.onmessage = (message) => {
+    streamAlive();
+    const record = JSON.parse(message.data);
+    if (record.id <= cursor) return;
+    const logs = $("logs");
+    const previous = cursor ? logs.textContent : "";
+    cursor = record.id;
+    $("last-event").textContent = `Last terminal output: ${new Date(record.timestamp).toLocaleTimeString()}`;
+    const text = record.message.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "");
+    logs.textContent = (previous + text + (text.endsWith("\n") ? "" : "\n")).slice(-100000);
+    if (scrollLogs) logs.scrollTop = logs.scrollHeight;
+  };
+}
+function streamAlive() {
+  lastSignal = Date.now();
+  streamStatus.textContent = "Live output connected";
+}
+openEventStream();
+setInterval(() => {
+  if (Date.now() - lastSignal < 8000) return;
+  streamStatus.textContent = "Live output stalled — reconnecting…";
+  source.close();
+  openEventStream();
+}, 2000);
 showTab(settings.tab);
 refresh();
 setInterval(refresh, 3000);
