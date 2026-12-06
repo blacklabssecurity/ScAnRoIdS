@@ -191,12 +191,37 @@ security_ruleset() {
         and (.conditions.ref_name | (.include | type == "array") and (.exclude | type == "array"))
     ' <<<"$detail" >/dev/null ||
         security_unreadable "$name policy fields are unreadable."
-    jq -e --argjson desired "$desired" '
+    jq -e --argjson desired "$desired" --arg key "$key" '
         def normalize: {name,target,enforcement,conditions,rules}
             | .rules |= sort_by(.type)
             | .conditions.ref_name |= (.include |= sort | .exclude |= sort);
+
+        # Compare the rest of the policy exactly after verifying the check list.
+        def normalize_primary_checks($required):
+            .rules |= map(
+                if .type == "required_status_checks" then
+                    .parameters.required_status_checks |= (
+                        if type == "array"
+                            and all(.[];
+                                (.context | type == "string" and test("\\S"))
+                                and (.integration_id | type == "number" and . > 0 and floor == .))
+                            and ($required - . == [])
+                        then $required
+                        else error("Missing required check or invalid check source")
+                        end
+                    )
+                else .
+                end
+            );
+
+        if $key == "primary" then
+            ($desired.rules[] | select(.type == "required_status_checks")
+                | .parameters.required_status_checks) as $required
+            | normalize_primary_checks($required)
+        else .
+        end |
         normalize == ($desired | normalize)
-    ' <<<"$detail" >/dev/null ||
+    ' <<<"$detail" >/dev/null 2>&1 ||
         security_error "$name differs from the approved policy. Owner review required."
     if [[ $bypass_readable != true ]]; then return; fi
     printf 'Verified %s.\n' "$name"
