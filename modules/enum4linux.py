@@ -30,7 +30,7 @@ def run_enum4linux(ctx, ip, choice=None, interface=None):
     if not flags:
         return None
     result = execute(ctx, ["enum4linux", *flags, ip], ip, timeout=600)
-    return artifact_output(ctx, result, "enum4linux", f"TARGET: {ip}\n")
+    return artifact_output(ctx, result, "enum4linux", f"TARGET: {ip}\n", scope=ip)
 
 
 """

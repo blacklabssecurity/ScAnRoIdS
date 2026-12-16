@@ -626,7 +626,7 @@ def execute_selection(ctx, choice, args):
     if choice == "60":
         targets = select_hunt_scope(ctx, args)
     elif phase == 1:
-        if choice == "40" and not args.targets and not _BATCH:
+        if choice in ("40", "47") and not args.targets and not _BATCH:
             reused_targets = select_discovered_targets(ctx)
         targets = reused_targets or target_tokens(
             args.targets or ask("Targets (IP, CIDR, last-octet range or -iL file):")
@@ -730,7 +730,7 @@ def run(args):
         server = None
         navigation_token = None
         try:
-            notes = [f"Session directory: {ctx.base_path}"]
+            notes = [f"[i] Session directory: {ctx.base_path}"]
             if args.resume:
                 pre_flight_check(ctx)
             # Refresh the managed guide on resume; do not leave stale recipes
@@ -763,10 +763,15 @@ def run(args):
                     else "127.0.0.1"
                 )
                 address = f"[{address}]" if ":" in address else address
-                if args.viewer_https_proxy:
-                    notes.append("Viewer: use your HTTPS reverse proxy | Username: operator")
-                else:
-                    notes.append(f"Viewer: http://{address}:{args.port} | Username: operator")
+                viewer = (
+                    "use your HTTPS reverse proxy"
+                    if args.viewer_https_proxy
+                    else f"http://{address}:{args.port}"
+                )
+                # Display credentials only in the local controller output.
+                notes.append(
+                    f"[i] Viewer: {viewer} | Username: operator | Viewer password: {password}"
+                )
                 if (
                     not args.no_browser
                     and not args.viewer_https_proxy
@@ -782,8 +787,6 @@ def run(args):
                             webbrowser.open(url)
                     except (OSError, webbrowser.Error):
                         log_warn("Could not open the dashboard automatically.")
-                # Keep the credential out of the shared dashboard/event log.
-                print(f"[i] Viewer password: {password}", flush=True)
             session_notes = "\n".join(notes) + "\n"
             if args.view_only or args.exit_after or args.scan:
                 print(session_notes, end="")
@@ -804,7 +807,9 @@ def run(args):
                 return 0
             while True:
                 if not args.view_only:
+                    mode = "enabled" if ctx.greedy else "disabled"
                     print(get_banner(session_notes))
+                    print(f"[i] GREEDY: {mode}")
                 commands = "i=import, p=audit plan, c=compare, a=PCAP analysis"
                 if not args.view_only:
                     commands += ", t=external tools"

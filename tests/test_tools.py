@@ -14,6 +14,17 @@ from core.parser import import_scan
 import json
 
 
+def test_artifact_report_includes_scope_and_run_id(ctx):
+    from modules.tools import artifact_output
+
+    log = ctx.dirs["logs"] / "test.log"
+    log.write_text("synthetic output")
+    result = {"id": "20261216_161153_ab12cd34", "log": log}
+    report = artifact_output(ctx, result, "example", "TARGET: 192.0.2.10\n", scope="192.0.2.10")
+    assert report.name == f"example_{ctx.customer}_192.0.2.10_{result['id']}.txt"
+    assert report.read_text() == "TARGET: 192.0.2.10\nsynthetic output"
+
+
 def test_enum4linux_uses_transport_specific_evidence():
     assert enum_flags(set(), {137}) == ["-n", "-v"]
     assert enum_flags({445}, set()) == ["-S", "-M", "-v"]

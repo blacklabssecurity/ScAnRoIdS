@@ -23,7 +23,7 @@ sudo .venv/bin/python main.py --customer CourseLab --interface any
 
 The supplied scan menu is preserved. Select an ID and provide an IP, CIDR, IPv4 last-octet range, or `-iL /path/to/hosts.txt`. Discovery, auditing and optional tool offers stay in the terminal. The viewer binds to `127.0.0.1:8888` by default. Interactive launches open its login page when a local browser is available. Use `--no-browser` to skip this step. The menu notes show the HTTP viewer URL and session directory. For shared access, see the [connection diagram and HTTPS reverse proxy guide](docs/VIEWER-ACCESS.md).
 
-Scan 40 can reuse nonempty host lists from the current session. Choosing one applies `-Pn` for that job only. Manual targets and user-provided target files use the normal profile. Nmap can still use ARP to reach hosts on a local Ethernet segment.
+Scans 40 and 47 can reuse nonempty host lists from the current session. Scan 47 uses Nmap OS fingerprinting. The session uses recognized OS matches to populate its Windows, Linux, and network host lists. Unrecognized systems remain in the unknown list. Choosing one applies `-Pn` for that job only. Manual targets and user-provided target files use the normal profile. Nmap can still use ARP to reach hosts on a local Ethernet segment.
 
 During a session, use **`b` = back** at an option prompt to cancel the remaining workflow and return to the main scan-ID prompt. Use **`q` = exit** to end the session and close the dashboard, including from a nested prompt. Completed scans and saved artifacts are retained. At the main menu, `b` simply redraws the menu. These commands are recognized while awaiting input; Ctrl+C remains the way to interrupt an actively running job/session.
 

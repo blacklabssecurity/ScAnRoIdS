@@ -225,6 +225,11 @@ SCAN_LIBRARY = {
         f"-n -vv -sS -sU -T2 --max-retries 1 -p T:{get_p(SCADA_TCP)},U:{get_p(SCADA_UDP)}",
         capture="discovery",
     ),
+    "47": profile(
+        "OS Detection",
+        "-n -v -O",
+        capture="discovery",
+    ),
     "50": profile(
         "Aggressive Audit",
         "-Pn -n -v -sV --version-all --script vuln,auth,default,discovery",
@@ -291,6 +296,7 @@ UDP_SUGGESTIONS = {
 
 def get_banner(session_notes=""):
     """The supplied specification's menu text and numbering are preserved verbatim."""
+    session_notes = session_notes + "\n" if session_notes else ""
     banner = f"""
 {BLUE}{BOLD}| ============================== - S - c - A - n - R - o - I - d - S - =============================== |{RESET}
 
@@ -329,6 +335,7 @@ def get_banner(session_notes=""):
     44. MGMT Discovery .........[N]: SSH, Telnet, Web, VNC, SNMP, IPMI (Highly Monitored Ports)
     45. Database Discovery .....[P]: MSSQL, Oracle, MySQL, Postgres, NoSQL
     46. SCADA/ICS Discovery ....[N]: Modbus, S7, BACnet, MQTT, Ethernet/IP
+    47. OS Detection ..........[N]: Identify operating systems
 
  [ EXTENDED SCANNING & AUDITS - PHASE 2 ONLY ]
     50. Aggressive Audit .......[N]: Scripts and Intense Versioning (Focus on Discovered Hosts/Ports)

@@ -24,7 +24,7 @@ def run_smbget(ctx, ip, share="Public"):
         timeout=300,
         cwd=directory,
     )
-    return artifact_output(ctx, result, "smbget", f"OUTPUT DIRECTORY: {directory.name}\n")
+    return artifact_output(ctx, result, "smbget", f"OUTPUT DIRECTORY: {directory.name}\n", scope=ip)
 
 
 """

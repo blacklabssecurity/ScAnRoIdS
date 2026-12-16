@@ -40,7 +40,7 @@ def run_web_enum(ctx, url, wordlist):
         ip=parts.hostname,
         timeout=300,
     )
-    return artifact_output(ctx, result, "web_content", f"URL: {url}\n")
+    return artifact_output(ctx, result, "web_content", f"URL: {url}\n", scope=parts.hostname)
 
 
 """

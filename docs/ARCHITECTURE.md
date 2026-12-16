@@ -62,7 +62,7 @@ Course JSON profiles contain scan settings; CLI arguments take precedence. Compa
 1. Add a module under `modules/` with the requested project/module/purpose header and input/output footer.
 2. Select applicability using exact address/port/protocol records from `modules.tools.services`.
 3. Build an argv list. Invoke `modules.tools.execute`, supplying target capture scope, timeout, and a redacted display command where appropriate.
-4. Save a concise artifact report using `artifact_output`.
+4. Save a concise artifact report using `artifact_output` and the [external module artifact template](../modules/ARTIFACTS.md).
 5. Add a terminal offer in `external_tools`; never add a dashboard execution route.
 6. Add a fixture/stub test for eligibility, arguments and output interpretation. Test the actual tool/version in the Kali lab before calling it validated.
 

@@ -9,6 +9,8 @@ const key = "scanroids:" + document.body.dataset.session;
 let settings = {
   sort: "ip",
   direction: 1,
+  hostSort: "ip",
+  hostDirection: 1,
   search: "",
   protocol: "",
   portState: "",
@@ -96,6 +98,12 @@ function ipKey(ip) {
         .map((x) => x.padStart(3, "0"))
         .join(".")
     );
+  // IPv6 imports may retain a dotted IPv4 tail.
+  if (ip.includes(".")) {
+    const split = ip.lastIndexOf(":");
+    const [a, b, c, d] = ip.slice(split + 1).split(".").map(Number);
+    ip = ip.slice(0, split + 1) + ((a << 8) + b).toString(16) + ":" + ((c << 8) + d).toString(16);
+  }
   const halves = ip.split("::"),
     left = halves[0] ? halves[0].split(":") : [],
     right = halves[1] ? halves[1].split(":") : [];
@@ -419,6 +427,56 @@ function renderSpecialized(data) {
       ),
     );
 }
+function renderHosts(hosts) {
+  const body = $("host-rows");
+  const sort = settings.hostSort;
+  const direction = settings.hostDirection;
+  const rows = hosts.map((host) => {
+    let hostnames = "";
+    try {
+      hostnames = JSON.parse(host.hostnames).join(", ");
+    } catch (_) {}
+    return { ...host, hostnames };
+  });
+  rows.sort((a, b) => {
+    const x = sort === "ip" ? ipKey(a.ip) : a[sort];
+    const y = sort === "ip" ? ipKey(b.ip) : b[sort];
+    if (x == null && y != null) return 1;
+    if (y == null && x != null) return -1;
+    const cmp = sort === "hops"
+      ? (x ?? 0) - (y ?? 0)
+      : String(x ?? "").localeCompare(String(y ?? ""));
+    return direction * cmp || ipKey(a.ip).localeCompare(ipKey(b.ip));
+  });
+  body.replaceChildren();
+  for (const host of rows) {
+    const tr = el("tr");
+    tr.append(
+      el("td", host.ip),
+      el("td", host.state),
+      el("td", host.os || "Unknown"),
+      el("td", host.hostnames || "—"),
+      el("td", host.hops === null ? "Unknown" : `${host.hops} hops`),
+    );
+    body.append(tr);
+  }
+  if (!rows.length) emptyBody(body, 5, "No hosts recorded yet.");
+  document.querySelectorAll("[data-host-sort]").forEach((button) => {
+    const cell = button.closest("th");
+    if (button.dataset.hostSort === sort)
+      cell.setAttribute("aria-sort", direction === 1 ? "ascending" : "descending");
+    else cell.removeAttribute("aria-sort");
+  });
+}
+document.querySelectorAll("[data-host-sort]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const sort = button.dataset.hostSort;
+    settings.hostDirection = settings.hostSort === sort ? -settings.hostDirection : 1;
+    settings.hostSort = sort;
+    save();
+    if (state) renderHosts(state.hosts);
+  });
+});
 function render(data) {
   state = data;
   const meta = data.meta;
@@ -452,24 +510,7 @@ function render(data) {
   $("command").textContent = meta.nmap_syntax;
   services();
   renderSpecialized(data);
-  const hostBody = $("host-rows");
-  hostBody.replaceChildren();
-  data.hosts.forEach((h) => {
-    const tr = el("tr");
-    let names = [];
-    try {
-      names = JSON.parse(h.hostnames);
-    } catch (_) {}
-    tr.append(
-      el("td", h.ip),
-      el("td", h.state),
-      el("td", h.os || "Unknown"),
-      el("td", names.join(", ") || "—"),
-      el("td", h.hops === null ? "Unknown" : `${h.hops} hops`),
-    );
-    hostBody.append(tr);
-  });
-  if (!data.hosts.length) emptyBody(hostBody, 5, "No hosts recorded yet.");
+  renderHosts(data.hosts);
   renderArtifacts(data.artifacts);
   const jobs = $("job-rows");
   jobs.replaceChildren();

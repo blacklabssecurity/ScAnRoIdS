@@ -21,7 +21,7 @@ def run_nfs_enum(ctx, ip, choice=None):
         commands.append(["showmount", "-e", ip])
     for command in commands:
         result = execute(ctx, command, ip, timeout=30)
-        report = artifact_output(ctx, result, "nfs", f"TARGET: {ip}\n")
+        report = artifact_output(ctx, result, "nfs", f"TARGET: {ip}\n", scope=ip)
         if report:
             reports.append(report)
     return reports
