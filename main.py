@@ -11,13 +11,13 @@ Quick start: .venv/bin/python main.py --doctor
 import argparse
 from contextlib import contextmanager
 from contextvars import ContextVar
-from datetime import datetime
 import fcntl
 import hashlib
 import ipaddress
 import json
 import os
 from pathlib import Path
+import secrets
 import shlex
 import shutil
 import signal
@@ -120,8 +120,13 @@ def arguments(argv=None):
         action="store_true",
         help="View/import results without launching scans",
     )
-    parser.add_argument("--host", default="0.0.0.0", help="Dashboard bind address")
+    parser.add_argument("--host", default="127.0.0.1", help="Dashboard bind address")
     parser.add_argument("--port", type=int, default=8888)
+    parser.add_argument(
+        "--viewer-https-proxy",
+        action="store_true",
+        help="Require HTTPS viewer cookies and trust the local reverse proxy",
+    )
     parser.add_argument("--timeout", type=int, default=3600, help="Maximum seconds per Nmap job")
     parser.add_argument(
         "--dry-run",
@@ -740,10 +745,12 @@ def run(args):
             if not args.no_dashboard and not args.dry_run:
                 from core.dashboard import start_dashboard
 
-                password = (
-                    os.environ.get("SCANROIDS_PASSWORD") or f"{ctx.customer}_{datetime.now().year}"
+                if args.viewer_https_proxy and args.host != "127.0.0.1":
+                    raise ValueError("--viewer-https-proxy requires --host 127.0.0.1")
+                password = os.environ.get("SCANROIDS_PASSWORD") or secrets.token_urlsafe(24)
+                server = start_dashboard(
+                    ctx, args.host, args.port, password, secure_cookie=args.viewer_https_proxy
                 )
-                server = start_dashboard(ctx, args.host, args.port, password)
                 address = (
                     args.host
                     if args.host not in ("0.0.0.0", "::")
@@ -756,9 +763,13 @@ def run(args):
                     else "127.0.0.1"
                 )
                 address = f"[{address}]" if ":" in address else address
-                notes.append(f"Viewer: http://{address}:{args.port} | Username: operator")
+                if args.viewer_https_proxy:
+                    notes.append("Viewer: use your HTTPS reverse proxy | Username: operator")
+                else:
+                    notes.append(f"Viewer: http://{address}:{args.port} | Username: operator")
                 if (
                     not args.no_browser
+                    and not args.viewer_https_proxy
                     and not _BATCH
                     and not args.exit_after
                     and sys.stdin.isatty()
