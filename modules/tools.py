@@ -6,6 +6,7 @@ Purpose: Shared adapter execution, tool prerequisites and service-driven selecti
 """
 
 from pathlib import Path
+import re
 from contextlib import nullcontext as _no_capture
 import shutil
 from core.database import connect, event
@@ -54,10 +55,12 @@ def execute(ctx, command, ip=None, timeout=300, cwd=None, display_command=None):
         )
 
 
-def artifact_output(ctx, result, tool, header=""):
+def artifact_output(ctx, result, tool, header="", *, scope=None):
     if not result:
         return None
-    path = ctx.dirs["artifacts"] / f"{tool}_{ctx.customer}_{result['id']}.txt"
+    label = re.sub(r"[^A-Za-z0-9._-]+", "_", scope or "").strip("._-")[:64]
+    suffix = f"_{label}" if label else ""
+    path = ctx.dirs["artifacts"] / f"{tool}_{ctx.customer}{suffix}_{result['id']}.txt"
     logs = [result["log"].with_name(result["log"].name + f".{index}") for index in (3, 2, 1)]
     logs.append(result["log"])
     path.write_text(header + "".join(p.read_text(errors="replace") for p in logs if p.exists()))

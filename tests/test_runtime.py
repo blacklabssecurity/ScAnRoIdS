@@ -45,6 +45,7 @@ def test_menu_ids_match_supplied_specification():
         "44",
         "45",
         "46",
+        "47",
         "50",
         "51",
         "52",

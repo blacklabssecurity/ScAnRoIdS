@@ -33,7 +33,7 @@ def run_snmp_enum(ctx, ip, community="public", wordlist=None):
             timeout=120,
             display_command=f"onesixtyone -c <community-list> {ip}",
         )
-        artifact_output(ctx, result, "snmp_discovery", f"TARGET: {ip}\n")
+        artifact_output(ctx, result, "snmp_discovery", f"TARGET: {ip}\n", scope=ip)
         if not result or result["status"] != "completed":
             return None
         matches = re.findall(
@@ -51,7 +51,7 @@ def run_snmp_enum(ctx, ip, community="public", wordlist=None):
             timeout=120,
             display_command=f"snmp-check {ip} -c <redacted>",
         )
-        return artifact_output(ctx, inventory, "snmp_inventory", f"TARGET: {ip}\n")
+        return artifact_output(ctx, inventory, "snmp_inventory", f"TARGET: {ip}\n", scope=ip)
 
 
 """
