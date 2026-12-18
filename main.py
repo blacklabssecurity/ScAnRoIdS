@@ -736,7 +736,10 @@ def execute_selection(ctx, choice, args):
 def run(args):
     if args.doctor:
         for name, path in dependencies().items():
-            print(f"{name:16} {path or 'NOT INSTALLED'}")
+            status = path or "NOT INSTALLED"
+            if name == "dig":
+                status += " (optional Scan 65 SRV lookup; Kali/Debian package: dnsutils)"
+            print(f"{name:16} {status}")
         print(
             "\nRequired for scanning: nmap; for capture: dumpcap + iproute2.\nPython requirements: requirements.txt. Optional tools: docs/TOOLS.md."
         )
