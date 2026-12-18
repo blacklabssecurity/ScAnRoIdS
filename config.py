@@ -230,6 +230,8 @@ SCAN_LIBRARY = {
         "-n -v -O",
         capture="discovery",
     ),
+    "48": profile("Top 100 TCP Ports", "-n -v -sT -F", capture="discovery", root=False),
+    "49": profile("Top 100 UDP Ports", "-n -v -sU -F", capture="discovery"),
     "50": profile(
         "Aggressive Audit",
         "-Pn -n -v -sV --version-all --script vuln,auth,default,discovery",
@@ -257,6 +259,11 @@ SCAN_LIBRARY = {
     "71": profile("Idle Scan", "-Pn -n -vv", capture="zombie"),
     "72": profile("Source Port Manipulation", "-n -vv -sS"),
     "73": profile("Fragmentation Scan", "-n -vv -sS -f"),
+    "80": profile("AWS Cloud Exposure", "-n -v -sS -sU", capture="discovery"),
+    "81": profile("Azure Cloud Exposure", "-n -v -sS -sU", capture="discovery"),
+    "82": profile("GCP Cloud Exposure", "-n -v -sS -sU", capture="discovery"),
+    "83": profile("Kubernetes Cloud Exposure", "-n -v -sS -sU", capture="discovery"),
+    "89": profile("All Cloud Exposure", "-n -v -sS -sU", capture="discovery"),
     "99": profile("User Defined Scan", "-n -vv", root=False),
 }
 
@@ -294,6 +301,22 @@ UDP_SUGGESTIONS = {
 }
 
 
+CLOUD_PROVIDERS = {"80": "AWS", "81": "AZURE", "82": "GCP", "83": "K8S", "89": "ALL"}
+
+SCAN_NAMES = {
+    "top-100-tcp": "48",
+    "top-100-udp": "49",
+    "top-1k": "40",
+    "windows": "41",
+    "linux": "42",
+    "web": "43",
+    "management": "44",
+    "database": "45",
+    "ics": "46",
+    "os-detection": "47",
+}
+
+
 def get_banner(session_notes=""):
     """The supplied specification's menu text and numbering are preserved verbatim."""
     session_notes = session_notes + "\n" if session_notes else ""
@@ -328,14 +351,16 @@ def get_banner(session_notes=""):
     34. OSPF Discovery .........[N]: Sends OSPF Hello Packets to multicast 224.0.0.5
 
  [ DETAILED DISCOVERY - HOST & PORT BUILDING ]
-    40. Top 1K Discovery .......[N]: Standard Top Services
+    40. Top 1K Discovery .......[N]: Standard Top Services (per Open-Frequency)
     41. Windows Discovery ......[P]: RPC, SMB, RDP
     42. Linux Discovery ........[P]: SSH, RPC, Web Mgmt
     43. Web Discovery ..........[P]: HTTP/S Title, Headers, Methods, Enum
     44. MGMT Discovery .........[N]: SSH, Telnet, Web, VNC, SNMP, IPMI (Highly Monitored Ports)
     45. Database Discovery .....[P]: MSSQL, Oracle, MySQL, Postgres, NoSQL
     46. SCADA/ICS Discovery ....[N]: Modbus, S7, BACnet, MQTT, Ethernet/IP
-    47. OS Detection ..........[N]: Identify operating systems
+    47. OS Detection ...........[N]: Identify operating systems
+    48. Top 100 TCP Ports ......[P]: Fast TCP scan (Open-Frequency)
+    49. Top 100 UDP Ports ......[N]: Fast UDP scan (Open-Frequency)
 
  [ EXTENDED SCANNING & AUDITS - PHASE 2 ONLY ]
     50. Aggressive Audit .......[N]: Scripts and Intense Versioning (Focus on Discovered Hosts/Ports)
@@ -351,6 +376,13 @@ def get_banner(session_notes=""):
     71. Idle Scan ..............[E]: Decoy Army (RAND:10), MAC Spoof, & DNS Source Port
     72. Source Port Manip ......[E]: SRC Port Manipulation to evade FW (Trusted Ports ?)
     73. Fragmentation Scan .....[E]: IP Header Fragments (Packet Inspection ?)
+
+ [ CLOUD SCANS - EXPLICIT HOST LIST ]
+    80. AWS Cloud Exposure .....[N]: AWS-associated TCP and UDP services
+    81. Azure Cloud Exposure ...[N]: Azure-associated TCP and UDP services
+    82. GCP Cloud Exposure .....[N]: GCP-associated TCP and UDP services
+    83. K8s Cloud Exposure .....[N]: Kubernetes-associated TCP and UDP services
+    89. All Cloud Exposure .....[N]: All cataloged TCP and UDP services
 
  [ CUSTOM USER DEFINED SCAN - PHASE 1 -or- PHASE 2]
     99. User Defined Option ....[?]: Enter your own flags...

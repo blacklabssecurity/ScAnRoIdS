@@ -11,6 +11,9 @@ let settings = {
   direction: 1,
   hostSort: "ip",
   hostDirection: 1,
+  hostStatus: "",
+  hostOs: "",
+  hostDistance: "",
   search: "",
   protocol: "",
   portState: "",
@@ -431,7 +434,12 @@ function renderHosts(hosts) {
   const body = $("host-rows");
   const sort = settings.hostSort;
   const direction = settings.hostDirection;
-  const rows = hosts.map((host) => {
+  const matchesEvidence = (filter, known) => !filter || (filter === "known") === known;
+  const rows = hosts.filter((host) =>
+    (!settings.hostStatus || (host.state || "unknown") === settings.hostStatus) &&
+    matchesEvidence(settings.hostOs, Boolean(host.os && host.os !== "Unknown")) &&
+    matchesEvidence(settings.hostDistance, host.hops != null)
+  ).map((host) => {
     let hostnames = "";
     try {
       hostnames = JSON.parse(host.hostnames).join(", ");
@@ -460,7 +468,7 @@ function renderHosts(hosts) {
     );
     body.append(tr);
   }
-  if (!rows.length) emptyBody(body, 5, "No hosts recorded yet.");
+  if (!rows.length) emptyBody(body, 5, hosts.length ? "No hosts match the filters." : "No hosts recorded yet.");
   document.querySelectorAll("[data-host-sort]").forEach((button) => {
     const cell = button.closest("th");
     if (button.dataset.hostSort === sort)
@@ -477,6 +485,19 @@ document.querySelectorAll("[data-host-sort]").forEach((button) => {
     if (state) renderHosts(state.hosts);
   });
 });
+for (const [id, field] of [
+  ["host-status", "hostStatus"],
+  ["host-os", "hostOs"],
+  ["host-distance", "hostDistance"],
+]) {
+  const filter = $(id);
+  filter.value = settings[field];
+  filter.addEventListener("change", () => {
+    settings[field] = filter.value;
+    save();
+    if (state) renderHosts(state.hosts);
+  });
+}
 function render(data) {
   state = data;
   const meta = data.meta;

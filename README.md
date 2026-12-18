@@ -49,6 +49,14 @@ Try the bundled synthetic evidence without scanning anything:
   --import tests/fixtures/discovery.xml --view-only
 ```
 
+## Discovery follow-ups
+
+All existing numeric scan IDs retain their meaning. Scan 48 checks the top 100 TCP ports using TCP connect, and Scan 49 checks the top 100 UDP ports. Saved profiles can also use names such as `top-1k`, `web`, `top-100-tcp`, and `top-100-udp`.
+
+To add a missing service observation after a discovery scan, select Scan 99 and use Phase 1. Phase 2 uses the ports and transports already known to the audit planner. In the Services tab, clear filters or select the matching transport if a new observation is outside the current view.
+
+Scans 80–83 and 89 check TCP and UDP exposure against explicitly supplied IP addresses or a file of literal IP addresses. Use one address family per run. The profiles read `data/cloud-services` next to the application and select entries tagged for the provider or shared by all providers. Scan 89 uses the full catalog. Port results describe observed exposure and carry no assertion of provider ownership. These profiles stop after Phase 1.
+
 ## Resume, plan, and automate
 
 ```bash
