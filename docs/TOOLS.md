@@ -9,6 +9,7 @@ The application requires **Python 3.11 or newer** on Linux. Kali 2026.2 and cust
 | Live packet capture | `dumpcap` | `wireshark-common` |
 | Offline packet inspection | `tshark`, `capinfos` | `tshark`, `wireshark-common` |
 | Basic offline packet preview | `tcpdump` | `tcpdump` (optional fallback) |
+| Scan 65 DNS SRV lookup | `dig` | `dnsutils` (optional) |
 | Interface discovery | `ip` | `iproute2` |
 | Web screenshots | `gowitness`, compatible Chrome/Chromium | `gowitness`, `chromium` |
 | Exploit reference lookup | `searchsploit` | `exploitdb` on Kali |
@@ -33,7 +34,7 @@ sudo apt install python3 python3-venv nmap tshark wireshark-common iproute2
 .venv/bin/python main.py --doctor
 ```
 
-Install optional tools individually as needed. Package availability and naming can differ between Debian and Kali. The setup script intentionally installs only Python dependencies; it does not update your OS, download wordlists, or replace tool installations.
+Install optional tools individually as needed. Package availability and naming can differ between Debian and Kali. On Kali/Debian, setup installs `dnsutils` if `dig` is missing and setup is running as root. For unprivileged setup, install `dnsutils` separately with `sudo apt install dnsutils` to enable the optional SRV lookup. Use `--doctor` to verify which `dig` executable is available.
 
 ## Versions and privileges
 

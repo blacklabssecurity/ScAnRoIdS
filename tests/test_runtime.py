@@ -53,6 +53,7 @@ def test_menu_ids_match_supplied_specification():
         "52",
         "60",
         "61",
+        "65",
         "70",
         "71",
         "72",

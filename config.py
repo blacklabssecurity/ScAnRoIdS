@@ -255,6 +255,11 @@ SCAN_LIBRARY = {
         scripts=["firewalk"],
         capture="firewalk",
     ),
+    "65": profile(
+        "Domain / DNS Discovery",
+        f"-n -v -sS -sU -p T:{get_p(sorted(DC_PORTS | {53, 135, 445}))},U:53",
+        capture="discovery",
+    ),
     "70": profile("Ghost Scan", "-n -vv -sS -D RAND:10 --spoof-mac 0 -g 53"),
     "71": profile("Idle Scan", "-Pn -n -vv", capture="zombie"),
     "72": profile("Source Port Manipulation", "-n -vv -sS"),
@@ -370,6 +375,7 @@ def get_banner(session_notes=""):
  [ SPECIALIZED SCANS ]
     60. Auto-Zombie Hunter .....[N]: Scan OS-Unknowns for Incremental IPID (Idle Scan Prep)
     61. Firewalk Scan ..........[N]: TTL Analysis to Gateway
+    65. Domain / DNS Discovery .[N]: Observe directory and DNS services
 
  [ EVASION & SPOOFING - PHASE 1 & PHASE 2 ]
     70. Ghost Scan .............[E]: Decoy Army (RAND:10), MAC Spoof, & DNS Source Port
