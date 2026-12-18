@@ -257,7 +257,7 @@ SCAN_LIBRARY = {
     ),
     "65": profile(
         "Domain / DNS Discovery",
-        "-n -v -sS -sU -p T:53,88,135,389,445,636,3268,3269,U:53",
+        f"-n -v -sS -sU -p T:{get_p(sorted(DC_PORTS | {53, 135, 445}))},U:53",
         capture="discovery",
     ),
     "70": profile("Ghost Scan", "-n -vv -sS -D RAND:10 --spoof-mac 0 -g 53"),

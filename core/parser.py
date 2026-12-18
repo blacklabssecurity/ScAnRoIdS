@@ -434,7 +434,7 @@ def export_targets(ctx):
         imports = [json.loads(r[0]) for r in conn.execute("SELECT records FROM imports")]
         evidence = conn.execute("SELECT hostname, ip FROM domain_srv_evidence").fetchall()
     dc_names = {row["hostname"] for row in evidence}
-    dc_ips = {row["ip"] for row in evidence}
+    dc_ips = {row["ip"] for row in evidence} | {row["ip"] for row in services if row["is_dc"]}
     root = ctx.dirs["targets"]
     groups = {
         "hosts_all.txt": [h["ip"] for h in hosts],

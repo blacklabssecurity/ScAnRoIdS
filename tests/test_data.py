@@ -173,8 +173,12 @@ def test_dc_requires_all_configured_tcp_ports(ctx, tmp_path):
 
     import_scan(write([88], "one.xml"), ctx)
     assert scalar(ctx, "SELECT MAX(is_dc) FROM scan_results") == 0
+    export = ctx.dirs["targets"] / "hosts_dc.txt"
+    assert not export.read_text().strip()
     import_scan(write(DC_PORTS, "all.xml"), ctx)
     assert scalar(ctx, "SELECT MIN(is_dc) FROM scan_results") == 1
+    assert export.read_text().splitlines() == ["192.0.2.50"]
+    assert scalar(ctx, "SELECT COUNT(*) FROM domain_srv_evidence") == 0
 
 
 def test_service_names_cannot_escape_export_directory(ctx, tmp_path):
