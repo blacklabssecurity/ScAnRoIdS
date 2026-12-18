@@ -67,6 +67,9 @@ def init_db(ctx):
             method TEXT, source TEXT, checked TEXT, details TEXT);
         CREATE UNIQUE INDEX IF NOT EXISTS zombie_observation_identity
             ON zombie_checks(source,ip,IFNULL(probe_port,-1),method);
+        CREATE TABLE IF NOT EXISTS domain_srv_evidence (
+            domain TEXT, resolver TEXT, hostname TEXT, ip TEXT,
+            PRIMARY KEY (domain,resolver,hostname,ip));
         CREATE TABLE IF NOT EXISTS specialized_reports (
             id TEXT PRIMARY KEY, kind TEXT, target TEXT, status TEXT, created TEXT,
             json_path TEXT, data TEXT);

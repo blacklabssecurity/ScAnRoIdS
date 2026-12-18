@@ -432,10 +432,14 @@ def export_targets(ctx):
             )
         ]
         imports = [json.loads(r[0]) for r in conn.execute("SELECT records FROM imports")]
+        evidence = conn.execute("SELECT hostname, ip FROM domain_srv_evidence").fetchall()
+    dc_names = {row["hostname"] for row in evidence}
+    dc_ips = {row["ip"] for row in evidence}
     root = ctx.dirs["targets"]
     groups = {
         "hosts_all.txt": [h["ip"] for h in hosts],
         "hosts_windows.txt": [],
+        "hosts_dc.txt": [],
         "hosts_linux.txt": [],
         "hosts_OS-unknown.txt": [],
         "hosts_network.txt": [],
@@ -455,7 +459,10 @@ def export_targets(ctx):
             else "hosts_OS-unknown.txt"
         )
         groups[key].append(host["ip"])
-        for name in json.loads(host["hostnames"]):
+        names = json.loads(host["hostnames"])
+        if host["ip"] in dc_ips or any(name.rstrip(".").lower() in dc_names for name in names):
+            groups["hosts_dc.txt"].append(host["ip"])
+        for name in names:
             groups["hosts_dnsHostnames.txt"].append(name)
             groups["hosts_ip-dns_mappings.txt"].append(host["ip"] + " | " + name)
     for records in imports:

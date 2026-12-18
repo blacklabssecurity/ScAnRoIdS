@@ -134,6 +134,27 @@ def test_dns_list_scan_is_not_proof_host_is_up(ctx, tmp_path):
     assert audit_plan(ctx) == []
 
 
+def test_domain_srv_evidence_exports_only_observed_hosts(ctx, fixture_xml, monkeypatch):
+    from modules.domain_dns import lookup_domain_controllers
+
+    import_scan(fixture_xml, ctx)
+    log = ctx.dirs["logs"] / "dns.log"
+    log.write_text(
+        ";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 123\n"
+        "_ldap._tcp.dc._msdcs.example.test. 60 IN SRV 0 100 389 dc.example.test.\n"
+        "dc.example.test. 60 IN A 192.0.2.10\n"
+        "dc.example.test. 60 IN A 192.0.2.99\n"
+    )
+    monkeypatch.setattr(
+        "modules.domain_dns.execute",
+        lambda *args, **kwargs: {"id": "synthetic", "status": "completed", "log": log},
+    )
+    report = lookup_domain_controllers(ctx, "example.test", "192.0.2.53")
+    assert report.is_file()
+    assert (ctx.dirs["targets"] / "hosts_dc.txt").read_text().splitlines() == ["192.0.2.10"]
+    assert not (ctx.dirs["targets"] / "hosts_windows.txt").read_text().strip()
+
+
 def test_dc_requires_all_configured_tcp_ports(ctx, tmp_path):
     from config import DC_PORTS
 

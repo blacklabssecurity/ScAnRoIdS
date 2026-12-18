@@ -569,10 +569,11 @@ def external_tools(ctx):
         )
 
 
-def select_discovered_targets(ctx):
+def select_discovered_targets(ctx, *, include_dc=False):
     choices = []
     root = ctx.dirs["targets"].resolve()
-    for category in ("all", "windows", "linux", "network"):
+    categories = ("all", "windows", "linux", "network")
+    for category in (*categories, "dc") if include_dc else categories:
         path = root / f"hosts_{category}.txt"
         if path.is_symlink() or not path.is_file() or not path.stat().st_size:
             continue
@@ -638,8 +639,8 @@ def execute_selection(ctx, choice, args):
     if choice == "60":
         targets = select_hunt_scope(ctx, args)
     elif phase == 1:
-        if choice in ("40", "47", "48", "49") and not args.targets and not _BATCH:
-            reused_targets = select_discovered_targets(ctx)
+        if choice in ("40", "47", "48", "49", "65") and not args.targets and not _BATCH:
+            reused_targets = select_discovered_targets(ctx, include_dc=choice == "65")
         targets = reused_targets or target_tokens(
             args.targets
             or ask(
@@ -676,6 +677,25 @@ def execute_selection(ctx, choice, args):
         )
     else:
         success = deploy_scan(ctx, targets, profile, 1, choice)
+        if choice == "65":
+            if (
+                success
+                and not _BATCH
+                and yes("Look up advertised domain controllers using DNS SRV?")
+            ):
+                from modules.domain_dns import lookup_domain_controllers
+
+                domain = ask("Domain name (blank to skip):").strip()
+                resolver = ask("DNS resolver IP (blank to skip):").strip() if domain else ""
+                if domain and resolver:
+                    try:
+                        report = lookup_domain_controllers(ctx, domain, resolver)
+                        if report:
+                            log_note(f"Domain DNS evidence: {report.name}")
+                    except (OSError, ValueError) as exc:
+                        log_warn(f"DNS evidence unavailable: {exc}")
+            capture_guide(ctx)
+            return success
         if choice in CLOUD_PROVIDERS:
             capture_guide(ctx)
             return success
