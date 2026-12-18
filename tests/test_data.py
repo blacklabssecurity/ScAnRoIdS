@@ -35,6 +35,24 @@ def test_import_counts_and_dashboard_population(ctx, fixture_xml):
     assert scalar(ctx, "SELECT hops FROM hosts WHERE ip='2001:db8::10'") is None
 
 
+def test_followup_udp_dns_import_is_visible_alongside_existing_tcp(ctx, tmp_path):
+    from core.dashboard import snapshot
+
+    for protocol in ("tcp", "udp"):
+        scan = tmp_path / f"{protocol}.xml"
+        scan.write_text(
+            '<nmaprun><host><status state="up"/>'
+            '<address addr="192.0.2.10" addrtype="ipv4"/><ports>'
+            f'<port protocol="{protocol}" portid="53"><state state="open"/>'
+            '<service name="domain"/></port></ports></host></nmaprun>'
+        )
+        import_scan(scan, ctx)
+    assert {(r["port"], r["protocol"]) for r in snapshot(ctx)["results"]} == {
+        (53, "tcp"),
+        (53, "udp"),
+    }
+
+
 def test_idempotent_reimports_preserve_history(ctx, fixture_xml):
     import_scan(fixture_xml, ctx)
     import_scan(fixture_xml, ctx)

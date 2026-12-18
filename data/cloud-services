@@ -1,0 +1,132 @@
+# Custom Nmap Service Database for Multi-Cloud & Kubernetes Environments
+# Tags: [ALL], [AWS], [AZURE], [GCP], [K8S]
+# Format: <service-name> <port>/<protocol> <open-frequency> # <comment>
+
+# --- 1. Core Web, Reverse Proxies & Ingress (18 TCP) ---
+http                80/tcp      0.999000    # [ALL] Standard HTTP / Load Balancers
+https               443/tcp     0.998000    # [ALL] Standard HTTPS / API Gateways / Ingress
+http-alt            8080/tcp    0.997000    # [ALL] Alt HTTP / Jenkins / Tomcat / Traefik
+https-alt           8443/tcp    0.996000    # [ALL] Alt HTTPS / K8s Webhooks / Management
+http-dev            8000/tcp    0.995000    # [ALL] Python / Django / Gunicorn / Splunk
+http-proxy          8081/tcp    0.994000    # [ALL] Nexus / Artifactory / Nginx Alt
+http-mgmt           8888/tcp    0.993000    # [ALL] Jupyter / Alt Web UI
+grafana             3000/tcp    0.992000    # [ALL] Grafana / Node.js / React
+http-4000           4000/tcp    0.991000    # [ALL] App Server / GraphQL
+docker-registry     5000/tcp    0.990000    # [ALL] Docker Registry / Flask
+weblogic            7001/tcp    0.989000    # [AWS][AZURE] Enterprise App Server
+weblogic-ssl        7002/tcp    0.988000    # [AWS][AZURE] Enterprise App Server SSL
+http-8008           8008/tcp    0.987000    # [ALL] Alt HTTP / IBM HTTP
+http-8088           8088/tcp    0.986000    # [AWS][GCP] Hadoop YARN / Splunk HEC
+intermapper         8181/tcp    0.985000    # [ALL] Alt Web / GlassFish
+minio               9000/tcp    0.984000    # [ALL][K8S] MinIO S3-Compatible / PHP-FPM / SonarQube
+prometheus          9090/tcp    0.983000    # [ALL][K8S] Prometheus / Cockpit
+https-9443          9443/tcp    0.982000    # [ALL] Alt HTTPS / WSO2 / VMware
+
+# --- 2. Remote Access, Bastions & Hybrid Identity (14 TCP) ---
+ssh                 22/tcp      0.981000    # [ALL] OpenSSH / Bastion Hosts
+rdp                 3389/tcp    0.980000    # [AWS][AZURE][GCP] Windows RDP
+winrm-http          5985/tcp    0.979000    # [AWS][AZURE] Windows Remote Management HTTP
+winrm-https         5986/tcp    0.978000    # [AWS][AZURE] Windows Remote Management HTTPS
+smb                 445/tcp     0.977000    # [AZURE][AWS] Azure Files / AWS FSx / Samba
+ldap                389/tcp     0.976000    # [AZURE][AWS] Active Directory / Managed AD
+ldaps               636/tcp     0.975000    # [AZURE][AWS] Active Directory SSL
+kerberos            88/tcp      0.974000    # [AZURE][AWS] Kerberos Auth
+ssh-alt             2222/tcp    0.973000    # [ALL] Alt SSH / Azure App Service SSH / Git
+vnc                 5900/tcp    0.972000    # [GCP][AWS] VNC Remote Desktop
+vault               8200/tcp    0.971000    # [ALL][K8S] HashiCorp Vault API
+vault-cluster       8201/tcp    0.970000    # [ALL][K8S] HashiCorp Vault Cluster
+teleport            3022/tcp    0.969000    # [ALL][K8S] Gravitational Teleport SSH
+teleport-web        3080/tcp    0.968000    # [ALL][K8S] Gravitational Teleport Web
+
+# --- 3. Kubernetes & Container Orchestration (22 TCP) ---
+k8s-api             6443/tcp    0.967000    # [K8S][AWS][AZURE][GCP] Kubernetes API Server
+kubelet-api         10250/tcp   0.966000    # [K8S][AWS][AZURE][GCP] Kubelet API
+kubelet-ro          10255/tcp   0.965000    # [K8S] Kubelet Read-Only Port
+etcd-client         2379/tcp    0.964000    # [K8S] etcd Client Communication
+etcd-peer           2380/tcp    0.963000    # [K8S] etcd Server-to-Server Peer
+k8s-controller      10257/tcp   0.962000    # [K8S] kube-controller-manager
+k8s-scheduler       10259/tcp   0.961000    # [K8S] kube-scheduler
+kube-proxy          10256/tcp   0.960000    # [K8S][AWS][AZURE][GCP] kube-proxy Healthz
+docker-api          2375/tcp    0.959000    # [ALL] Unencrypted Docker Daemon API
+docker-tls          2376/tcp    0.958000    # [ALL] TLS Docker Daemon API
+docker-swarm        2377/tcp    0.957000    # [ALL] Docker Swarm Management
+cadvisor            4194/tcp    0.956000    # [K8S] cAdvisor Container Metrics
+istio-envoy         15001/tcp   0.955000    # [K8S] Istio Envoy Outbound
+istio-admin         15000/tcp   0.954000    # [K8S] Istio Envoy Admin
+istio-pilot         15010/tcp   0.953000    # [K8S] Istiod xDS Plaintext
+istio-pilot-tls     15012/tcp   0.952000    # [K8S] Istiod xDS TLS
+istio-status        15021/tcp   0.951000    # [K8S] Istio Health Check
+k8s-nodeport-1      30000/tcp   0.950000    # [K8S][AWS][AZURE][GCP] K8s NodePort Range Start
+k8s-nodeport-http   30080/tcp   0.949000    # [K8S][AWS][AZURE][GCP] Common K8s Ingress NodePort
+k8s-nodeport-https  30443/tcp   0.948000    # [K8S][AWS][AZURE][GCP] Common K8s TLS NodePort
+k8s-nodeport-alt    31234/tcp   0.947000    # [K8S] Common Custom NodePort
+k8s-nodeport-end    32767/tcp   0.946000    # [K8S][AWS][AZURE][GCP] K8s NodePort Range End
+
+# --- 4. Cloud Databases, Caching & Analytics (22 TCP) ---
+mysql               3306/tcp    0.945000    # [ALL] MySQL / AWS RDS & Aurora / Cloud SQL
+postgresql          5432/tcp    0.944000    # [ALL] PostgreSQL / Aurora / Cloud SQL / AlloyDB
+mssql               1433/tcp    0.943000    # [AZURE][AWS][GCP] SQL Server / Azure SQL
+oracle              1521/tcp    0.942000    # [AWS][AZURE] Oracle RDS / Autonomous DB
+redshift            5439/tcp    0.941000    # [AWS] Amazon Redshift Data Warehouse
+cockroachdb         26257/tcp   0.940000    # [ALL][K8S] CockroachDB
+redis               6379/tcp    0.939000    # [ALL] Redis / AWS ElastiCache / Azure Cache / Memorystore
+redis-tls           6380/tcp    0.938000    # [AZURE][AWS] Redis SSL/TLS
+memcached           11211/tcp   0.937000    # [AWS][GCP] Memcached / ElastiCache
+mongodb             27017/tcp   0.936000    # [ALL] MongoDB / AWS DocumentDB / CosmosDB API
+mongodb-shard       27018/tcp   0.935000    # [ALL] MongoDB Shard Server
+mongodb-config      27019/tcp   0.934000    # [ALL] MongoDB Config Server
+cassandra           9042/tcp    0.933000    # [AWS][ALL] Cassandra / AWS Keyspaces
+cassandra-int       7000/tcp    0.932000    # [ALL] Cassandra Inter-Node
+couchdb             5984/tcp    0.931000    # [ALL] CouchDB
+influxdb            8086/tcp    0.930000    # [ALL][K8S] InfluxDB Time-Series
+elasticsearch       9200/tcp    0.929000    # [AWS][ALL] Elasticsearch / AWS OpenSearch
+elasticsearch-node  9300/tcp    0.928000    # [AWS][ALL] Elasticsearch Cluster Transport
+solr                8983/tcp    0.927000    # [ALL] Apache Solr
+clickhouse-http     8123/tcp    0.926000    # [ALL][K8S] ClickHouse HTTP
+clickhouse-tcp      9009/tcp    0.925000    # [ALL][K8S] ClickHouse Inter-Server
+neo4j-bolt          7687/tcp    0.924000    # [ALL] Neo4j Graph DB
+
+# --- 5. Messaging, Streaming & Service Mesh (12 TCP) ---
+kafka               9092/tcp    0.923000    # [AWS][ALL] Apache Kafka / AWS MSK
+kafka-ssl           9093/tcp    0.922000    # [AWS][ALL] Kafka TLS / Prometheus Alertmanager
+kafka-sasl          9094/tcp    0.921000    # [AWS][ALL] Kafka SASL_SSL
+zookeeper           2181/tcp    0.920000    # [AWS][ALL] Apache Zookeeper Client
+zookeeper-peer      2888/tcp    0.919000    # [ALL] Zookeeper Follower
+zookeeper-leader    3888/tcp    0.918000    # [ALL] Zookeeper Leader Election
+rabbitmq            5672/tcp    0.917000    # [AWS][ALL] RabbitMQ / Amazon MQ AMQP
+rabbitmq-tls        5671/tcp    0.916000    # [AWS][ALL] RabbitMQ AMQPS
+rabbitmq-mgmt       15672/tcp   0.915000    # [AWS][ALL] RabbitMQ Management UI
+nats                4222/tcp    0.914000    # [K8S][ALL] NATS Client
+nats-mgmt           8222/tcp    0.913000    # [K8S][ALL] NATS Monitoring
+activemq            61616/tcp   0.912000    # [AWS][ALL] Apache ActiveMQ / Amazon MQ
+
+# --- 6. Observability, CI/CD & Cloud Infrastructure (12 TCP) ---
+node-exporter       9100/tcp    0.911000    # [ALL][K8S] Prometheus Node Exporter
+mysql-exporter      9104/tcp    0.910000    # [ALL][K8S] Prometheus MySQL Exporter
+redis-exporter      9121/tcp    0.909000    # [ALL][K8S] Prometheus Redis Exporter
+kibana              5601/tcp    0.908000    # [AWS][ALL] Kibana / OpenSearch Dashboards
+jaeger-ui           16686/tcp   0.907000    # [K8S][ALL] Jaeger Tracing UI
+zipkin              9411/tcp    0.906000    # [K8S][ALL] Zipkin Tracing
+jenkins-agent       50000/tcp   0.905000    # [ALL][K8S] Jenkins JNLP Build Agent
+consul-http         8500/tcp    0.904000    # [AWS][ALL] HashiCorp Consul HTTP API
+consul-serf         8301/tcp    0.903000    # [AWS][ALL] Consul LAN Gossip
+nfs                 2049/tcp    0.902000    # [AWS][AZURE][GCP] AWS EFS / Azure NFS / GCP Filestore
+dns-tcp             53/tcp      0.901000    # [ALL] CoreDNS / Route53 / Azure DNS / Cloud DNS
+bgp                 179/tcp     0.900000    # [K8S][AWS][AZURE][GCP] Calico CNI / Cloud Routers
+
+# --- 7. Essential Cloud UDP Ports (15 UDP) ---
+dns-udp             53/udp      0.999000    # [ALL] CoreDNS / VPC DNS Resolvers
+ntp                 123/udp     0.998000    # [ALL] Network Time Protocol
+ipsec-ike           500/udp     0.997000    # [AWS][AZURE][GCP] Site-to-Site VPN IKE
+ipsec-nat           4500/udp    0.996000    # [AWS][AZURE][GCP] Site-to-Site VPN NAT-T
+wireguard           51820/udp   0.995000    # [ALL][K8S] WireGuard VPN / Cilium Encryption
+openvpn             1194/udp    0.994000    # [ALL] OpenVPN Access Server
+vxlan               4789/udp    0.993000    # [K8S][AZURE] Flannel / Calico / Azure VNet Overlay
+geneve              6081/udp    0.992000    # [AWS][K8S] AWS Gateway Load Balancer / OVN-Kubernetes
+consul-dns          8600/udp    0.991000    # [AWS][ALL] HashiCorp Consul DNS
+consul-serf-udp     8301/udp    0.990000    # [AWS][ALL] Consul LAN Gossip UDP
+snmp                161/udp     0.989000    # [ALL] SNMP Monitoring
+syslog              514/udp     0.988000    # [ALL] Syslog Forwarding
+jaeger-udp          6831/udp    0.987000    # [K8S][ALL] Jaeger Compact Thrift Agent
+statsd              8125/udp    0.986000    # [ALL] Datadog / StatsD Metrics
+kerberos-udp        88/udp      0.985000    # [AZURE][AWS] Kerberos UDP

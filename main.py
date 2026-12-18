@@ -26,7 +26,7 @@ import sys
 import webbrowser
 from urllib.request import urlopen
 
-from config import SCAN_LIBRARY, get_banner
+from config import CLOUD_PROVIDERS, SCAN_LIBRARY, SCAN_NAMES, get_banner
 from core.context import DEFAULT_ROOT, ScanContext
 from core.database import init_db, recover_jobs, set_status
 from core.parser import import_scan, pre_flight_check
@@ -100,7 +100,7 @@ def arguments(argv=None):
         default=[],
         help="Import Nmap XML or GNMAP; repeatable",
     )
-    parser.add_argument("--scan", choices=SCAN_LIBRARY)
+    parser.add_argument("--scan", choices=[*SCAN_LIBRARY, *SCAN_NAMES])
     parser.add_argument("--targets", help='IP, CIDR, IPv4 last-octet range, or quoted "-iL path"')
     parser.add_argument("--flags", help="Nmap flags for scan 99")
     parser.add_argument(
@@ -239,6 +239,8 @@ def arguments(argv=None):
             switch = "--" + key.replace("_", "-")
             if switch not in supplied:
                 setattr(args, key, value)
+    if isinstance(args.scan, str):
+        args.scan = SCAN_NAMES.get(args.scan, args.scan)
     if args.scan is not None and args.scan not in SCAN_LIBRARY:
         parser.error("Invalid scan ID in profile")
     if args.phase not in (1, 2) or isinstance(args.phase, bool):
@@ -454,7 +456,7 @@ def prepare_profile(ctx, choice, args, targets):
         if not 1 <= port <= 65535:
             raise ValueError("Source port out of range")
         flags += " -g " + str(port)
-    if ctx.proxy and choice in ("41", "42", "43", "45"):
+    if ctx.proxy and choice in ("41", "42", "43", "45", "48"):
         flags += " -Pn"
     if profile.get("local"):
         if not ctx.interface or ctx.interface == "any":
@@ -462,6 +464,16 @@ def prepare_profile(ctx, choice, args, targets):
         flags += " -e " + ctx.interface
         if choice == "20":
             targets = ["ff02::1"]
+    if choice in CLOUD_PROVIDERS:
+        from core.cloud_services import cloud_port_scope
+
+        addresses = [ipaddress.ip_address(target) for target in targets]
+        versions = {address.version for address in addresses}
+        if len(versions) != 1:
+            raise ValueError("Cloud exposure checks require one IP address family per run")
+        if versions == {6}:
+            flags += " -6"
+        flags += " -p " + cloud_port_scope(CLOUD_PROVIDERS[choice])
     if choice == "46":
         if not yes("Proceed with ICS discovery against the training scope?"):
             return None, None
@@ -626,10 +638,15 @@ def execute_selection(ctx, choice, args):
     if choice == "60":
         targets = select_hunt_scope(ctx, args)
     elif phase == 1:
-        if choice in ("40", "47") and not args.targets and not _BATCH:
+        if choice in ("40", "47", "48", "49") and not args.targets and not _BATCH:
             reused_targets = select_discovered_targets(ctx)
         targets = reused_targets or target_tokens(
-            args.targets or ask("Targets (IP, CIDR, last-octet range or -iL file):")
+            args.targets
+            or ask(
+                "Cloud exposure targets (explicit IPs or -iL file):"
+                if choice in CLOUD_PROVIDERS
+                else "Targets (IP, CIDR, last-octet range or -iL file):"
+            )
         )
     else:
         targets = []
@@ -659,6 +676,9 @@ def execute_selection(ctx, choice, args):
         )
     else:
         success = deploy_scan(ctx, targets, profile, 1, choice)
+        if choice in CLOUD_PROVIDERS:
+            capture_guide(ctx)
+            return success
         if choice == "60":
             from core.zombies import candidate_rows
 
@@ -769,9 +789,7 @@ def run(args):
                     else f"http://{address}:{args.port}"
                 )
                 # Display credentials only in the local controller output.
-                notes.append(
-                    f"[i] Viewer: {viewer} | Username: operator | Viewer password: {password}"
-                )
+                notes.append(f"[i] Viewer: {viewer} | Username: operator | Password: {password}")
                 if (
                     not args.no_browser
                     and not args.viewer_https_proxy

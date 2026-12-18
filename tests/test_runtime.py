@@ -46,6 +46,8 @@ def test_menu_ids_match_supplied_specification():
         "45",
         "46",
         "47",
+        "48",
+        "49",
         "50",
         "51",
         "52",
@@ -55,11 +57,36 @@ def test_menu_ids_match_supplied_specification():
         "71",
         "72",
         "73",
+        "80",
+        "81",
+        "82",
+        "83",
+        "89",
         "99",
     }
     assert set(SCAN_LIBRARY) == expected
     for key in expected:
         assert key + "." in get_banner()
+
+
+def test_discovery_profile_names_keep_numeric_ids():
+    assert arguments(["--scan", "top-1k"]).scan == "40"
+    assert arguments(["--scan", "top-100-tcp"]).scan == "48"
+    assert arguments(["--scan", "top-100-udp"]).scan == "49"
+
+
+def test_cloud_profiles_require_explicit_addresses(ctx):
+    from main import prepare_profile
+
+    profile, targets = prepare_profile(ctx, "80", arguments([]), ["192.0.2.10"])
+    assert targets == ["192.0.2.10"]
+    flags = validate_flags(profile["flags"])
+    assert "-sS" in flags and "-sU" in flags
+    tcp, udp = flags[flags.index("-p") + 1].split(",U:")
+    assert "5439" in tcp.removeprefix("T:").split(",")
+    assert "53" in udp.split(",")
+    with pytest.raises(ValueError):
+        prepare_profile(ctx, "80", arguments([]), ["192.0.2.0/24"])
 
 
 def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, monkeypatch):
