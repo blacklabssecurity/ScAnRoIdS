@@ -77,12 +77,21 @@ def test_discovery_profile_names_keep_numeric_ids():
 
 
 def test_cloud_profiles_use_provider_databases_and_explicit_addresses(ctx, monkeypatch, tmp_path):
-    from core import cloud_services
-    from main import prepare_profile
+    from core import cloud_services, scanner
+    from main import execute_selection, prepare_profile
 
     catalog = tmp_path / "cloud-services"
     catalog.write_text(cloud_services.CATALOG.read_text())
     monkeypatch.setattr(cloud_services, "CATALOG", catalog)
+    executed = []
+    monkeypatch.setattr(scanner, "preflight", lambda *args: None)
+    monkeypatch.setattr(scanner, "get_local_ips", lambda: [])
+    monkeypatch.setattr(
+        scanner,
+        "run_command",
+        lambda ctx, argv, **options: executed.append(argv) or {"status": "completed"},
+    )
+    monkeypatch.setattr("main.capture_guide", lambda ctx: None)
 
     for scan, filename in (
         ("80", "aws-services"),
@@ -97,6 +106,10 @@ def test_cloud_profiles_use_provider_databases_and_explicit_addresses(ctx, monke
         assert "-sS" in flags and "-sU" in flags
         database = tmp_path / filename
         assert flags[flags.index("--servicedb") + 1] == str(database)
+        args = arguments(["--targets", "192.0.2.10"])
+        assert execute_selection(ctx, scan, args)
+        argv = executed[-1]
+        assert argv[argv.index("--servicedb") + 1] == str(database)
         rows = database.read_text()
         assert "53/udp" in rows
         assert ("5439/tcp" in rows) == (scan in ("80", "89"))

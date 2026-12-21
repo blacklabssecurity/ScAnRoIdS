@@ -456,9 +456,28 @@ dialog::backdrop {
 [hidden] {
   display: none !important;
 }
+.topology-scroll {
+  overflow-x: auto;
+}
+.topology-hosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.topology-hosts li {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.topology-hosts small {
+  display: block;
+}
 #topology-view svg {
-  width: 100%;
-  min-height: 200px;
+  display: block;
+  min-width: 100%;
   background: #09100c;
   border-radius: 6px;
 }
