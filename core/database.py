@@ -57,6 +57,8 @@ def init_db(ctx):
         CREATE TABLE IF NOT EXISTS jobs (
             id TEXT PRIMARY KEY, tool TEXT, phase TEXT, command TEXT, status TEXT,
             started TEXT, finished TEXT, returncode INTEGER, log TEXT, heartbeat TEXT);
+        CREATE TABLE IF NOT EXISTS job_evidence (
+            job_id TEXT PRIMARY KEY REFERENCES jobs(id), data TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events (
             id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT, message TEXT);
         """)
@@ -135,6 +137,17 @@ def set_status(db, status, active=False, phase=None, command=None, scan_label=No
             conn.execute("UPDATE session_info SET scan_label=? WHERE id=1", (scan_label,))
         if command is not None:
             conn.execute("UPDATE session_info SET nmap_syntax=? WHERE id=1", (command,))
+
+
+def add_job_artifact(db, job_id, label, relative_path):
+    with connect(db) as conn:
+        row = conn.execute("SELECT data FROM job_evidence WHERE job_id=?", (job_id,)).fetchone()
+        if row:
+            evidence = json.loads(row["data"])
+            evidence["artifacts"].append([label, relative_path])
+            conn.execute(
+                "UPDATE job_evidence SET data=? WHERE job_id=?", (json.dumps(evidence), job_id)
+            )
 
 
 def recover_jobs(db):

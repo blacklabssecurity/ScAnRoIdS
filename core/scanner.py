@@ -285,7 +285,34 @@ def deploy_scan(ctx, targets, scan_meta, phase_num, choice, flags=None):
             phase_label = f"{phase_num} / {kind}" + (
                 " · " + scan_meta["progress"] if scan_meta.get("progress") else ""
             )
-            result = run_command(ctx, command, phase=phase_label, tool="nmap")
+            artifacts = [
+                [label, output.with_suffix(suffix).relative_to(ctx.base_path).as_posix()]
+                for label, suffix in (
+                    ("Nmap XML", ".xml"),
+                    ("Nmap grepable output", ".gnmap"),
+                    ("Nmap text output", ".nmap"),
+                )
+            ]
+            if ctx.capture:
+                artifacts.extend(
+                    [
+                        ["Packet capture", f"pcap/{pcap_stem}.pcapng"],
+                        ["Capture report", f"artifacts/{stem}_capture.json"],
+                        ["Capture log", f"logs/{stem}_capture.log"],
+                    ]
+                )
+            result = run_command(
+                ctx,
+                command,
+                phase=phase_label,
+                tool="nmap",
+                evidence={
+                    "scan": choice,
+                    "profile": scan_meta.get("name", "Custom"),
+                    "targets": targets,
+                    "artifacts": artifacts,
+                },
+            )
     finally:
         # Interrupted Nmap may leave usable GNMAP even when XML is incomplete.
         if output.with_suffix(".xml").exists() or output.with_suffix(".gnmap").exists():

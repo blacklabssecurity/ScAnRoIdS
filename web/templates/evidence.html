@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run evidence · ScAnRoIdS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header><a class="brand" href="{{ url_for('index') }}">ScAnRoIdS</a></header>
+<main>
+  <h1>Run evidence</h1>
+  <section class="panel">
+    <h2>{% if evidence %}Scan {{ evidence.scan }} · {{ evidence.profile }}{% else %}{{ job.tool }}{% endif %}</h2>
+    <dl>
+      <dt>Phase</dt><dd>{{ job.phase }}</dd>
+      <dt>Started (UTC)</dt><dd>{{ job.started }}</dd>
+      <dt>Finished (UTC)</dt><dd>{{ job.finished or 'Pending' }}</dd>
+      <dt>Job status</dt><dd>{{ job.status }}</dd>
+      <dt>Exit code</dt><dd>{{ job.returncode if job.returncode is not none else 'Pending' }}</dd>
+    </dl>
+    <h3>Command</h3>
+    <pre>{{ job.command }}</pre>
+    {% if evidence %}
+    <h3>Requested targets</h3>
+    <pre>{{ evidence.targets | join('\n') }}</pre>
+    {% else %}
+    <p>Scan scope and artifact associations were not recorded for this job.</p>
+    {% endif %}
+    <h3>Linked files</h3>
+    {% if files %}
+    <ul>
+      {% for label, path in files %}
+      <li><a href="{{ url_for('files', relative=path) }}">{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No linked files are available.</p>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
