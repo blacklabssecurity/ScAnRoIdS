@@ -113,7 +113,7 @@ def test_cloud_profiles_use_provider_databases_and_explicit_addresses(ctx, monke
         prepare_profile(ctx, "80", arguments([]), ["192.0.2.0/24"])
 
 
-def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, monkeypatch):
+def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, monkeypatch, capsys):
     from main import select_discovered_targets
 
     root = ctx.dirs["targets"]
@@ -123,6 +123,9 @@ def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, mo
     (root / "hosts_network.txt").symlink_to(root / "hosts_all.txt")
     monkeypatch.setattr("main.ask", lambda _: "2")
     assert select_discovered_targets(ctx) == ["192.0.2.20"]
+    output = capsys.readouterr().out
+    assert "    > 1) All hosts already discovered" in output
+    assert "    > 3) Manually enter targets or use a different list" in output
     monkeypatch.setattr("main.ask", lambda _: "3")
     assert select_discovered_targets(ctx) is None
 
