@@ -277,6 +277,23 @@ def create_app(ctx, password=None, secure_cookie=False):
             session_name=ctx.session_name,
         )
 
+    @app.get("/evidence/<job_id>")
+    @protected
+    def job_evidence(job_id):
+        with connect(ctx.db_path) as conn:
+            job = conn.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+            saved = conn.execute(
+                "SELECT data FROM job_evidence WHERE job_id=?", (job_id,)
+            ).fetchone()
+        if job is None:
+            abort(404)
+        evidence = json.loads(saved["data"]) if saved else None
+        files = [["Job output", job["log"]]]
+        if evidence:
+            files.extend(evidence["artifacts"])
+        files = [(label, path) for label, path in files if artifact_path(ctx, path)]
+        return render_template("evidence.html", job=job, evidence=evidence, files=files)
+
     @app.get("/api/state")
     @protected
     def state():

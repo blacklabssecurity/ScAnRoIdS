@@ -538,7 +538,9 @@ function render(data) {
   data.jobs.forEach((job) => {
     const tr = el("tr"),
       link = el("td");
-    link.append(fileLink(job.log, "Output ↗"));
+    const evidence = el("a", "Run evidence ↗");
+    evidence.href = "/evidence/" + encodeURIComponent(job.id);
+    link.append(evidence);
     tr.append(
       el("td", new Date(job.started).toLocaleString()),
       el("td", `${job.tool} / ${job.phase}`),
