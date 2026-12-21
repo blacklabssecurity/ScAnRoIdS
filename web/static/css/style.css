@@ -65,22 +65,34 @@ header {
   flex-wrap: wrap;
 }
 .brand {
-  position: relative;
-  isolation: isolate;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -1px;
   color: var(--text);
   text-decoration: none;
 }
-.brand::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -12px 0;
-  background: url("../img/brand-circuit.webp") center / contain no-repeat;
-  opacity: 0.26;
-  pointer-events: none;
+.brand--barcode {
+  color: var(--green);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+@supports (background-clip: text) {
+  @media (forced-colors: none) {
+    .brand--barcode span {
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--green) 0 4px,
+        transparent 4px 5px,
+        var(--green) 5px 7px,
+        transparent 7px 8px,
+        var(--green) 8px 9px,
+        transparent 9px 10px
+      );
+      background-clip: text;
+      color: transparent;
+    }
+  }
 }
 .accent {
   color: var(--green);
