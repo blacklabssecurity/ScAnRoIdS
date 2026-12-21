@@ -65,11 +65,22 @@ header {
   flex-wrap: wrap;
 }
 .brand {
+  position: relative;
+  isolation: isolate;
   font-size: 23px;
   font-weight: 800;
   letter-spacing: -1px;
   color: var(--text);
   text-decoration: none;
+}
+.brand::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12px 0;
+  background: url("../img/brand-circuit.webp") center / contain no-repeat;
+  opacity: 0.26;
+  pointer-events: none;
 }
 .accent {
   color: var(--green);
