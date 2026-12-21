@@ -87,7 +87,15 @@ class RotatingJobLog:
 
 
 def run_command(
-    ctx, command, phase="tool", tool=None, timeout=None, cwd=None, display_command=None
+    ctx,
+    command,
+    phase="tool",
+    tool=None,
+    timeout=None,
+    cwd=None,
+    display_command=None,
+    *,
+    evidence=None,
 ):
     """Use argv, never a shell. Output drains as bytes so quiet tools still time out."""
     command = [str(v) for v in command]
@@ -113,6 +121,8 @@ def run_command(
                 now(),
             ),
         )
+        if evidence is not None:
+            conn.execute("INSERT INTO job_evidence VALUES (?,?)", (job_id, json.dumps(evidence)))
     set_status(ctx.db_path, f"{tool} running", True, phase, echo)
     proc = None
     status, returncode = "failed", None

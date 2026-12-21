@@ -28,7 +28,7 @@ from urllib.request import urlopen
 
 from config import CLOUD_PROVIDERS, SCAN_LIBRARY, SCAN_NAMES, get_banner
 from core.context import DEFAULT_ROOT, ScanContext
-from core.database import init_db, recover_jobs, set_status
+from core.database import add_job_artifact, init_db, recover_jobs, set_status
 from core.parser import import_scan, pre_flight_check
 from core.planner import audit_flags, audit_plan
 from core.scanner import (
@@ -698,6 +698,13 @@ def execute_selection(ctx, choice, args):
                     try:
                         report = lookup_domain_controllers(ctx, domain, resolver)
                         if report:
+                            run = ctx.last_scan["result"]
+                            add_job_artifact(
+                                ctx.db_path,
+                                run["id"],
+                                "DNS SRV resolver evidence",
+                                report.relative_to(ctx.base_path).as_posix(),
+                            )
                             log_note(f"Domain DNS evidence: {report.name}")
                     except (OSError, ValueError) as exc:
                         log_warn(f"DNS evidence unavailable: {exc}")

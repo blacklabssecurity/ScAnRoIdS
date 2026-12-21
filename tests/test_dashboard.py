@@ -107,6 +107,37 @@ def test_dashboard_exposes_no_scan_control_routes(app):
         assert client.post(path, json={"command": "nmap"}).status_code in (404, 405)
 
 
+def test_run_evidence_is_authenticated_and_links_only_contained_files(app, ctx, tmp_path):
+    raw = ctx.dirs["artifacts"] / "example.xml"
+    raw.write_text("<nmaprun/>")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private")
+    (ctx.dirs["artifacts"] / "escape.txt").symlink_to(outside)
+    result = run_command(
+        ctx,
+        [sys.executable, "-c", "print('synthetic')"],
+        evidence={
+            "scan": "65",
+            "profile": "Domain / DNS Discovery",
+            "targets": ["192.0.2.10"],
+            "artifacts": [
+                ["Nmap XML", "artifacts/example.xml"],
+                ["Escape", "artifacts/escape.txt"],
+            ],
+        },
+    )
+    client = app.test_client()
+    path = f"/evidence/{result['id']}"
+    assert client.get(path).status_code == 302
+    login(client)
+    response = client.get(path)
+    assert response.status_code == 200
+    assert b"Scan 65" in response.data and b"192.0.2.10" in response.data
+    assert b"/files/artifacts/example.xml" in response.data
+    assert b"escape.txt" not in response.data
+    assert client.get("/evidence/unknown").status_code == 404
+
+
 def test_event_stream_replays_by_id(app, ctx):
     event(ctx.db_path, "first event")
     event(ctx.db_path, "second event")

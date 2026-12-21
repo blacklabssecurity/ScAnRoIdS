@@ -33,6 +33,8 @@ The Artifacts tab filters files by extension and links to the authenticated scre
 
 Code may live wherever you choose, including `/tools/scripts/ScAnRoIdS`. Session data defaults to `/tools/scans/ScAnRoIdS`; override it with `--data-dir` or `SCANROIDS_DATA_DIR`.
 
+Open **History → Run evidence** to review a job's command, status, timestamps, and linked files. New Nmap jobs record their requested targets and link directly to their raw results and available capture files. Scan 65 links any optional DNS SRV report to the run. Older jobs show their recorded output, and session-wide screenshots remain available in the authenticated gallery.
+
 ## Import and view a previous scan
 
 ```bash
