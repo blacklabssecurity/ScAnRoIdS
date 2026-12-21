@@ -100,6 +100,13 @@ def arguments(argv=None):
         default=[],
         help="Import Nmap XML or GNMAP; repeatable",
     )
+    parser.add_argument(
+        "--import-aws-config",
+        type=Path,
+        action="append",
+        default=[],
+        help="Import a local AWS Config query export and correlate session endpoints",
+    )
     parser.add_argument("--scan", choices=[*SCAN_LIBRARY, *SCAN_NAMES])
     parser.add_argument("--targets", help='IP, CIDR, IPv4 last-octet range, or quoted "-iL path"')
     parser.add_argument("--flags", help="Nmap flags for scan 99")
@@ -762,7 +769,9 @@ def run(args):
         ctx = ScanContext(resume_path=args.resume)
     elif args.customer:
         ctx = ScanContext(args.customer, root=args.data_dir)
-    elif not args.imports and yes("Resume an existing training session?"):
+    elif not (args.imports or args.import_aws_config) and yes(
+        "Resume an existing training session?"
+    ):
         ctx = ScanContext(resume_path=select_session(args.data_dir))
     else:
         ctx = ScanContext(ask("Customer / course name:"), root=args.data_dir)
@@ -788,6 +797,12 @@ def run(args):
             capture_guide(ctx)
             for path in args.imports:
                 import_file(ctx, path)
+            if args.import_aws_config:
+                from core.cloud_inventory import import_aws_config
+
+                for path in args.import_aws_config:
+                    report = import_aws_config(ctx, path)
+                    log_success(f"AWS inventory: {report.name}")
             if args.compare:
                 from core.comparison import compare_sessions
 

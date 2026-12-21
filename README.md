@@ -61,6 +61,17 @@ Scan 65 checks directory and DNS service ports. It offers an additional DNS SRV 
 
 Scans 80–83 and 89 check TCP and UDP exposure against explicitly supplied IP addresses or a file of literal IP addresses. Use one address family per run. The profiles read `data/cloud-services` next to the application and select entries tagged for the provider or shared by all providers. Scan 89 uses the full catalog. Port results describe observed exposure and carry no assertion of provider ownership. These profiles stop after Phase 1.
 
+## Cloud Phase 2 evidence import
+
+Export an AWS Config advanced query as JSON from an authorized account. Include `accountId`, `resourceId`, `resourceType`, `awsRegion`, `configurationItemCaptureTime`, and `configuration`. Provide the complete `Results` array. Use the export on an existing session or import it alongside saved Nmap evidence.
+
+```bash
+.venv/bin/python main.py --resume /path/to/session --view-only \
+  --import-aws-config /path/to/aws-config.json
+```
+
+The import adds an `aws_inventory_*.json` report to **Artifacts**. It compares EC2 IPs and DNS names, load balancer DNS names, and RDS endpoint names with recorded session IPs and hostnames. The report retains unmatched resources, including resource types with no supported endpoint field. Matches describe shared endpoint evidence at import time. Account and resource identity come from the supplied export. The importer uses local files and makes no AWS or DNS requests.
+
 ## Resume, plan, and automate
 
 ```bash
