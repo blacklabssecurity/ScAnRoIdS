@@ -472,7 +472,7 @@ def prepare_profile(ctx, choice, args, targets):
         if choice == "20":
             targets = ["ff02::1"]
     if choice in CLOUD_PROVIDERS:
-        from core.cloud_services import cloud_port_scope
+        from core.cloud_services import cloud_service_profile
 
         addresses = [ipaddress.ip_address(target) for target in targets]
         versions = {address.version for address in addresses}
@@ -480,7 +480,8 @@ def prepare_profile(ctx, choice, args, targets):
             raise ValueError("Cloud exposure checks require one IP address family per run")
         if versions == {6}:
             flags += " -6"
-        flags += " -p " + cloud_port_scope(CLOUD_PROVIDERS[choice])
+        database, ports = cloud_service_profile(CLOUD_PROVIDERS[choice])
+        flags += f" --servicedb {shlex.quote(str(database))} -p {ports}"
     if choice == "46":
         if not yes("Proceed with ICS discovery against the training scope?"):
             return None, None
@@ -596,9 +597,9 @@ def select_discovered_targets(ctx, *, include_dc=False):
     if not choices:
         return None
     for number, (category, _) in enumerate(choices, 1):
-        print(f"{number}) {category.title()} hosts already discovered")
+        print(f"    > {number}) {category.title()} hosts already discovered")
     manual = len(choices) + 1
-    print(f"{manual}) Manually enter targets or use a different list")
+    print(f"    > {manual}) Manually enter targets or use a different list")
     selected = ask("Target source (Enter for manual):").strip()
     if selected in ("", str(manual)):
         return None
@@ -726,6 +727,9 @@ def execute_selection(ctx, choice, args):
             )
             capture_guide(ctx)
             return success
+        if success and not args.audit and not _BATCH:
+            print("\n[ PHASE 2 — OPTIONAL AUDIT ]")
+            print("Enter b to return to the scan menu and select another Phase 1 scan.")
         if success and (
             args.audit or yes("Continue into a host-by-host audit of confirmed open ports?")
         ):
@@ -741,6 +745,9 @@ def execute_selection(ctx, choice, args):
                     audit["flags"] += " --min-hostgroup 64 --min-parallelism 100 --min-rate 1000"
                 success = deploy_audit_loop(ctx, audit, include_industrial=args.include_industrial)
     set_status(ctx.db_path, "Finished" if success else "Finished with failures")
+    if success and not args.tools and not _BATCH:
+        print("\n[ PHASE 2 — OPTIONAL EXTERNAL TOOLS ]")
+        print("Enter b to return to the scan menu and select another Phase 1 scan.")
     if args.tools or (success and yes("Review applicable external tools?")):
         external_tools(ctx)
     capture_guide(ctx)

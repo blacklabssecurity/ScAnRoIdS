@@ -71,6 +71,33 @@ header {
   color: var(--text);
   text-decoration: none;
 }
+.brand--barcode {
+  --brand-color: var(--text);
+  color: var(--brand-color);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+body:has(#activity.running) .brand--barcode {
+  --brand-color: var(--green);
+}
+@supports (background-clip: text) {
+  @media (forced-colors: none) {
+    .brand--barcode span {
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--brand-color) 0 4px,
+        transparent 4px 5px,
+        var(--brand-color) 5px 7px,
+        transparent 7px 8px,
+        var(--brand-color) 8px 9px,
+        transparent 9px 10px
+      );
+      background-clip: text;
+      color: transparent;
+    }
+  }
+}
 .accent {
   color: var(--green);
 }

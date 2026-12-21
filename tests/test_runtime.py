@@ -76,21 +76,44 @@ def test_discovery_profile_names_keep_numeric_ids():
     assert arguments(["--scan", "top-100-udp"]).scan == "49"
 
 
-def test_cloud_profiles_require_explicit_addresses(ctx):
+def test_cloud_profiles_use_provider_databases_and_explicit_addresses(ctx, monkeypatch, tmp_path):
+    from core import cloud_services
     from main import prepare_profile
 
-    profile, targets = prepare_profile(ctx, "80", arguments([]), ["192.0.2.10"])
-    assert targets == ["192.0.2.10"]
-    flags = validate_flags(profile["flags"])
-    assert "-sS" in flags and "-sU" in flags
-    tcp, udp = flags[flags.index("-p") + 1].split(",U:")
-    assert "5439" in tcp.removeprefix("T:").split(",")
-    assert "53" in udp.split(",")
+    catalog = tmp_path / "cloud-services"
+    catalog.write_text(cloud_services.CATALOG.read_text())
+    monkeypatch.setattr(cloud_services, "CATALOG", catalog)
+
+    for scan, filename in (
+        ("80", "aws-services"),
+        ("81", "azure-services"),
+        ("82", "gcp-services"),
+        ("83", "k8s-services"),
+        ("89", "cloud-services"),
+    ):
+        profile, targets = prepare_profile(ctx, scan, arguments([]), ["192.0.2.10"])
+        assert targets == ["192.0.2.10"]
+        flags = validate_flags(profile["flags"])
+        assert "-sS" in flags and "-sU" in flags
+        database = tmp_path / filename
+        assert flags[flags.index("--servicedb") + 1] == str(database)
+        rows = database.read_text()
+        assert "53/udp" in rows
+        assert ("5439/tcp" in rows) == (scan in ("80", "89"))
+        tcp, udp = flags[flags.index("-p") + 1].split(",U:")
+        assert ("5439" in tcp.removeprefix("T:").split(",")) == (scan in ("80", "89"))
+        assert "53" in udp.split(",")
+
+    catalog.write_text(catalog.read_text() + "\nexample 65530/tcp 0.01 # [AWS]\n")
+    database, ports = cloud_services.cloud_service_profile("AWS")
+    assert "65530/tcp" in database.read_text()
+    assert "65530" in ports.split(",U:")[0].removeprefix("T:").split(",")
+
     with pytest.raises(ValueError):
         prepare_profile(ctx, "80", arguments([]), ["192.0.2.0/24"])
 
 
-def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, monkeypatch):
+def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, monkeypatch, capsys):
     from main import select_discovered_targets
 
     root = ctx.dirs["targets"]
@@ -100,6 +123,9 @@ def test_discovered_targets_picker_uses_nonempty_current_session_exports(ctx, mo
     (root / "hosts_network.txt").symlink_to(root / "hosts_all.txt")
     monkeypatch.setattr("main.ask", lambda _: "2")
     assert select_discovered_targets(ctx) == ["192.0.2.20"]
+    output = capsys.readouterr().out
+    assert "    > 1) All hosts already discovered" in output
+    assert "    > 3) Manually enter targets or use a different list" in output
     monkeypatch.setattr("main.ask", lambda _: "3")
     assert select_discovered_targets(ctx) is None
 

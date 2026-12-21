@@ -59,7 +59,9 @@ To add a missing service observation after a discovery scan, select Scan 99 and 
 
 Scan 65 checks directory and DNS service ports. It offers an additional DNS SRV lookup after a successful interactive scan. You can decline or leave the domain or resolver blank. If you opt in, provide a fully qualified domain name and the IP of an authorized resolver. The lookup requires `dig` (available through `dnsutils` on Kali/Debian). Its report is available in Artifacts. The controller automatically adds hosts observed up that match the full configured DC TCP port signature to `targets/hosts_dc.txt`. This signature indicates a likely DC. The optional SRV lookup can also add hosts observed up when an advertised hostname or its address from the resolver reply matches a host in the session. An unmatched SRV target remains in the report. Windows and per-service exports continue to use their own observations.
 
-Scans 80–83 and 89 check TCP and UDP exposure against explicitly supplied IP addresses or a file of literal IP addresses. Use one address family per run. The profiles read `data/cloud-services` next to the application and select entries tagged for the provider or shared by all providers. Scan 89 uses the full catalog. Port results describe observed exposure and carry no assertion of provider ownership. These profiles stop after Phase 1.
+Scans 80–83 and 89 check TCP and UDP exposure against explicitly supplied IP addresses or a file of literal IP addresses. Use one address family per run. Setup generates `aws-services`, `azure-services`, `gcp-services`, and `k8s-services` beside `data/cloud-services`. Each provider database includes its own tag and `[ALL]`. Scan 89 uses the full source catalog directly. A cloud profile refreshes its generated database when the source entries change.
+
+The dry-run command shows the selected `--servicedb` path and explicit TCP and UDP port lists. The explicit lists cover every selected catalog entry. Results describe observed exposure, and the profiles stop after Phase 1.
 
 ## Cloud Phase 2 evidence import
 

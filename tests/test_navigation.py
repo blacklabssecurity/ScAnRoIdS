@@ -76,7 +76,7 @@ def test_q_at_nested_prompt_exits_and_closes_viewer(tmp_path, monkeypatch):
 
 
 def test_back_after_completed_scan_preserves_artifacts_and_skips_remaining_steps(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, capsys
 ):
     answers(monkeypatch, ["42", "192.0.2.10", "b", "q"])
     completed = []
@@ -106,6 +106,10 @@ def test_back_after_completed_scan_preserves_artifacts_and_skips_remaining_steps
     )
     assert len(completed) == 1
     assert completed[0].read_text() == "retain completed evidence"
+    output = capsys.readouterr().out
+    assert "\n\n[ PHASE 2 — OPTIONAL AUDIT ]" in output
+    assert "Enter b to return to the scan menu and select another Phase 1 scan." in output
+    assert "[ PHASE 2 — OPTIONAL EXTERNAL TOOLS ]" not in output
 
 
 def test_back_at_main_menu_is_a_noop(tmp_path, monkeypatch, capsys):

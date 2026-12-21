@@ -16,6 +16,7 @@ if ! command -v dig >/dev/null 2>&1; then
 fi
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m core.cloud_services
 .venv/bin/python main.py --doctor
 printf '\nSetup complete. See README.md and docs/TOOLS.md for system packages and usage.\n'
 # INPUT: python3 and python3-venv. OUTPUT: Local .venv and executable dependency report.
