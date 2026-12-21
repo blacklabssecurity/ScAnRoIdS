@@ -610,77 +610,102 @@ async function loadTopology() {
       view.append(el("p", "No route or target observations yet.", "muted"));
       return;
     }
-    // Layer hosts by measured distance. Unknown-distance targets stay in a clearly
-    // labeled separate row and never acquire an inferred network edge.
-    const groups = new Map();
-    data.nodes.forEach((n) => {
-      const layer = n.hops === null ? "unknown" : n.hops;
-      if (!groups.has(layer)) groups.set(layer, []);
-      groups.get(layer).push(n);
-    });
-    const layers = [...groups.keys()].sort((a, b) =>
-        a === "unknown" ? 1 : b === "unknown" ? -1 : a - b,
-      ),
-      positions = new Map();
-    const width = Math.max(
-        800,
-        ...[...groups.values()].map((v) => v.length * 180 + 160),
-      ),
-      height = layers.length * 110 + 70;
-    const ns = "http://www.w3.org/2000/svg",
-      svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    svg.setAttribute("role", "img");
-    svg.setAttribute(
-      "aria-label",
-      "Measured traceroute hops and discovered targets",
-    );
-    layers.forEach((layer, i) => {
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", "15");
-      label.setAttribute("y", String(60 + i * 110));
-      label.textContent = layer === "unknown" ? "No distance" : `Hop ${layer}`;
-      svg.append(label);
-      groups
-        .get(layer)
-        .forEach((n, j) =>
-          positions.set(n.id, { x: 160 + j * 180, y: 55 + i * 110 }),
-        );
-    });
-    data.edges.forEach((edge) => {
-      const a = positions.get(edge.source),
-        b = positions.get(edge.target);
-      if (!a || !b) return;
-      const line = document.createElementNS(ns, "line");
-      line.setAttribute("x1", a.x);
-      line.setAttribute("y1", a.y);
-      line.setAttribute("x2", b.x);
-      line.setAttribute("y2", b.y);
-      svg.append(line);
-    });
-    data.nodes.forEach((n) => {
-      const p = positions.get(n.id),
-        circle = document.createElementNS(ns, "circle");
-      circle.setAttribute("cx", p.x);
-      circle.setAttribute("cy", p.y);
-      circle.setAttribute("r", "8");
-      circle.setAttribute("class", n.kind);
-      const title = document.createElementNS(ns, "title");
-      title.textContent = `${n.id} · ${n.os}`;
-      circle.append(title);
-      svg.append(circle);
-      const label = document.createElementNS(ns, "text");
-      label.setAttribute("x", p.x - 48);
-      label.setAttribute("y", p.y + 27);
-      label.textContent = n.id;
-      svg.append(label);
-    });
-    view.append(svg);
+    const linkedAddresses = new Set(data.edges.flatMap((edge) => [edge.source, edge.target]));
+    const linked = data.nodes.filter((node) => linkedAddresses.has(node.id));
+    const unlinked = data.nodes.filter((node) => !linkedAddresses.has(node.id));
+    if (!linked.length) {
+      view.append(el("p", "No measured route links in this session.", "muted"));
+    }
+    if (linked.length) renderTopologyGraph(view, linked, data.edges);
+    if (unlinked.length) {
+      view.append(el("h3", "Hosts without measured route links"));
+      const list = el("ul", undefined, "topology-hosts");
+      for (const node of unlinked.sort((a, b) => ipKey(a.id).localeCompare(ipKey(b.id)))) {
+        const entry = el("li");
+        const distance = node.hops === null ? "No measured distance" : `Hop ${node.hops}`;
+        entry.append(el("strong", node.id), el("small", distance, "muted"));
+        list.append(entry);
+      }
+      view.append(list);
+    }
   } catch (_) {
     $("topology-view").replaceChildren(
       el("p", "Topology unavailable. Use Refresh topology to retry.", "muted"),
     );
   }
+}
+function renderTopologyGraph(view, nodes, edges) {
+  const groups = new Map();
+  nodes.forEach((n) => {
+    const layer = n.hops === null ? "unknown" : n.hops;
+    if (!groups.has(layer)) groups.set(layer, []);
+    groups.get(layer).push(n);
+  });
+  const layers = [...groups.keys()].sort((a, b) =>
+      a === "unknown" ? 1 : b === "unknown" ? -1 : a - b,
+    ),
+    positions = new Map();
+  const width = Math.max(
+      800,
+      ...[...groups.values()].map((v) => v.length * 180 + 160),
+    ),
+    height = layers.length * 110 + 70;
+  const ns = "http://www.w3.org/2000/svg",
+    svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.setAttribute("role", "img");
+  svg.setAttribute(
+    "aria-label",
+    "Measured traceroute hops and discovered targets",
+  );
+  layers.forEach((layer, i) => {
+    const label = document.createElementNS(ns, "text");
+    label.setAttribute("x", "15");
+    label.setAttribute("y", String(60 + i * 110));
+    label.textContent = layer === "unknown" ? "No distance" : `Hop ${layer}`;
+    svg.append(label);
+    groups
+      .get(layer)
+      .forEach((n, j) =>
+        positions.set(n.id, { x: 160 + j * 180, y: 55 + i * 110 }),
+      );
+  });
+  edges.forEach((edge) => {
+    const a = positions.get(edge.source),
+      b = positions.get(edge.target);
+    if (!a || !b) return;
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", a.x);
+    line.setAttribute("y1", a.y);
+    line.setAttribute("x2", b.x);
+    line.setAttribute("y2", b.y);
+    svg.append(line);
+  });
+  nodes.forEach((n) => {
+    const p = positions.get(n.id),
+      circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("cx", p.x);
+    circle.setAttribute("cy", p.y);
+    circle.setAttribute("r", "8");
+    circle.setAttribute("class", n.kind);
+    const title = document.createElementNS(ns, "title");
+    title.textContent = `${n.id} · ${n.os}`;
+    circle.append(title);
+    svg.append(circle);
+    const label = document.createElementNS(ns, "text");
+    label.setAttribute("x", p.x - 48);
+    label.setAttribute("y", p.y + 27);
+    label.textContent = n.id;
+    svg.append(label);
+  });
+  const scroll = el("div", undefined, "topology-scroll");
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", "Scrollable traceroute topology");
+  scroll.append(svg);
+  view.append(scroll);
 }
 $("search").value = settings.search;
 $("protocol").value = settings.protocol;

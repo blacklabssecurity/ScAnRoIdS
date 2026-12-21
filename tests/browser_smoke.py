@@ -72,6 +72,24 @@ def main():
         expect(page.locator("#host-rows tr")).to_have_count(3)
         page.locator("[data-tab=topology]").click()
         expect(page.locator("#topology-view svg")).to_have_count(1)
+        expect(page.locator("#topology-view svg line")).to_have_count(1)
+        original_nodes = [
+            {"id": f"192.0.2.{i}", "kind": "target", "os": "Unknown", "hops": 1}
+            for i in range(1, 35)
+        ]
+        page.route(
+            "**/api/topology",
+            lambda route: route.fulfill(json={"nodes": original_nodes, "edges": []}),
+        )
+        page.get_by_role("button", name="Refresh topology").click()
+        expect(page.get_by_text("No measured route links in this session.")).to_be_visible()
+        expect(page.locator(".topology-hosts li")).to_have_count(34)
+        expect(page.locator(".topology-hosts li").last).to_contain_text("192.0.2.34")
+        expect(page.locator("#topology-view svg")).to_have_count(0)
+        page.set_viewport_size({"width": 390, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 1512, "height": 1100})
+        page.unroute("**/api/topology")
         page.locator("[data-tab=artifacts]").click()
         expect(page.locator("#artifact-list a")).not_to_have_count(0)
         page.locator("[data-tab=results]").click()
