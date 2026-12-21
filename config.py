@@ -384,11 +384,11 @@ def get_banner(session_notes=""):
     73. Fragmentation Scan .....[E]: IP Header Fragments (Packet Inspection ?)
 
  [ CLOUD SCANS - EXPLICIT HOST LIST ]
-    80. AWS Cloud Exposure .....[N]: AWS-associated TCP and UDP services
-    81. Azure Cloud Exposure ...[N]: Azure-associated TCP and UDP services
-    82. GCP Cloud Exposure .....[N]: GCP-associated TCP and UDP services
-    83. K8s Cloud Exposure .....[N]: Kubernetes-associated TCP and UDP services
-    89. All Cloud Exposure .....[N]: All cataloged TCP and UDP services
+    80. AWS Cloud Services ......[N]: AWS and shared TCP/UDP service exposure
+    81. AZURE Cloud Services ....[N]: Azure and shared TCP/UDP service exposure
+    82. GCP Cloud Services ......[N]: GCP and shared TCP/UDP service exposure
+    83. K8S Cloud Services ......[N]: Kubernetes and shared TCP/UDP service exposure
+    89. ALL Cloud Services ......[N]: All cataloged TCP/UDP service exposure
 
  [ CUSTOM USER DEFINED SCAN - PHASE 1 -or- PHASE 2]
     99. User Defined Option ....[?]: Enter your own flags...

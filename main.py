@@ -472,7 +472,7 @@ def prepare_profile(ctx, choice, args, targets):
         if choice == "20":
             targets = ["ff02::1"]
     if choice in CLOUD_PROVIDERS:
-        from core.cloud_services import cloud_port_scope
+        from core.cloud_services import cloud_service_profile
 
         addresses = [ipaddress.ip_address(target) for target in targets]
         versions = {address.version for address in addresses}
@@ -480,7 +480,8 @@ def prepare_profile(ctx, choice, args, targets):
             raise ValueError("Cloud exposure checks require one IP address family per run")
         if versions == {6}:
             flags += " -6"
-        flags += " -p " + cloud_port_scope(CLOUD_PROVIDERS[choice])
+        database, ports = cloud_service_profile(CLOUD_PROVIDERS[choice])
+        flags += f" --servicedb {shlex.quote(str(database))} -p {ports}"
     if choice == "46":
         if not yes("Proceed with ICS discovery against the training scope?"):
             return None, None
