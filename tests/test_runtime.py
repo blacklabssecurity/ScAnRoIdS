@@ -113,14 +113,22 @@ def test_cloud_profiles_use_provider_databases_and_explicit_addresses(ctx, monke
         rows = database.read_text()
         assert "53/udp" in rows
         assert ("5439/tcp" in rows) == (scan in ("80", "89"))
-        tcp, udp = flags[flags.index("-p") + 1].split(",U:")
-        assert ("5439" in tcp.removeprefix("T:").split(",")) == (scan in ("80", "89"))
-        assert "53" in udp.split(",")
+        assert "-F" not in argv and "-p" not in argv
+        top_ports = int(argv[argv.index("--top-ports") + 1])
+        assert top_ports == max(
+            sum(
+                line.split("#", 1)[0].rstrip().split()[1].endswith("/" + transport)
+                for line in rows.splitlines()
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+            for transport in ("tcp", "udp")
+        )
 
+    _, previous_limit = cloud_services.cloud_service_profile("AWS")
     catalog.write_text(catalog.read_text() + "\nexample 65530/tcp 0.01 # [AWS]\n")
-    database, ports = cloud_services.cloud_service_profile("AWS")
+    database, top_ports = cloud_services.cloud_service_profile("AWS")
     assert "65530/tcp" in database.read_text()
-    assert "65530" in ports.split(",U:")[0].removeprefix("T:").split(",")
+    assert top_ports == previous_limit + 1
 
     with pytest.raises(ValueError):
         prepare_profile(ctx, "80", arguments([]), ["192.0.2.0/24"])
