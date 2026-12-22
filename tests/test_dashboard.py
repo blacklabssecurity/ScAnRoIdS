@@ -6,6 +6,7 @@ Purpose: Verify authenticated viewing, artifact containment, streaming and topol
 
 from datetime import datetime, timedelta, timezone
 import re
+import json
 import sys
 import pytest
 from core.dashboard import create_app, topology
@@ -186,6 +187,45 @@ def test_topology_requires_traceroute_not_ttl_guesses(ctx, fixture_xml):
     assert data["edges"] == [{"source": "192.0.2.1", "target": "192.0.2.10"}]
     assert any(n["id"] == "2001:db8::10" and n["hops"] is None for n in data["nodes"])
     assert not any(e["target"] == "2001:db8::10" for e in data["edges"])
+
+
+def test_topology_separates_live_targets_and_recorded_next_hops(ctx):
+    with connect(ctx.db_path) as conn:
+        conn.executemany(
+            "INSERT INTO hosts (ip,state,ttl) VALUES (?,?,?)",
+            [(f"192.0.2.{idx}", "up" if 1 <= idx <= 35 else "down", 63) for idx in range(256)],
+        )
+    report = ctx.dirs["artifacts"] / "discovery_example_capture.json"
+    report.write_text(
+        json.dumps(
+            {
+                "started": "2026-12-06T00:00:00+00:00",
+                "targets": ["192.0.2.0/24"],
+                "routes": [
+                    {
+                        "target": "192.0.2.0/24",
+                        "source": "198.51.100.5",
+                        "gateway": "198.51.100.1",
+                        "status": "known",
+                    },
+                    {
+                        "target": "192.0.2.1",
+                        "source": "198.51.100.5",
+                        "gateway": "198.51.100.2",
+                        "status": "known",
+                    },
+                ],
+            }
+        )
+    )
+    data = topology(ctx)
+    assert len(data["nodes"]) == 35
+    assert all(node["hops"] is None for node in data["nodes"])
+    assert all(node["id"] != "192.0.2.0" for node in data["nodes"])
+    assert data["edges"] == []
+    (route,) = data["routes"]
+    assert route["sampled"] and route["gateway"] == "198.51.100.1"
+    assert route["targets"] == [f"192.0.2.{idx}" for idx in range(1, 36)]
 
 
 def test_stale_heartbeat_is_not_active(app, ctx):

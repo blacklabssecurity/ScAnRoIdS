@@ -7,6 +7,7 @@ Purpose: Authenticated LAN viewing API, live events and contained artifact downl
 
 from datetime import datetime, timezone
 from functools import wraps
+import ipaddress
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -96,17 +97,72 @@ def _suggestion(row):
     )
 
 
+def recorded_routes(ctx, live_targets):
+    """Read saved kernel route samples without consulting current network state."""
+    latest = {}
+    addresses = [ipaddress.ip_address(target) for target in live_targets]
+    for report_path in ctx.dirs["artifacts"].glob("*_capture.json"):
+        if not report_path.name.startswith(("discovery_", "audit_")):
+            continue
+        relative = report_path.relative_to(ctx.base_path).as_posix()
+        try:
+            if not artifact_path(ctx, relative) or report_path.stat().st_size > 2_000_000:
+                continue
+            report = json.loads(report_path.read_text())
+        except (OSError, ValueError):
+            continue
+        if not isinstance(report, dict) or not isinstance(report.get("routes"), list):
+            continue
+        started = report.get("started")
+        if not isinstance(started, str) or not isinstance(report.get("targets"), list):
+            continue
+        for route in report["routes"]:
+            if not isinstance(route, dict) or route.get("status") != "known":
+                continue
+            scope = route.get("target")
+            if not isinstance(scope, str) or scope not in report["targets"]:
+                continue
+            try:
+                network = ipaddress.ip_network(scope, strict=False)
+                source = ipaddress.ip_address(route.get("source"))
+                gateway = ipaddress.ip_address(route["gateway"]) if route.get("gateway") else None
+            except ValueError:
+                continue
+            if source.version != network.version or (
+                gateway and gateway.version != network.version
+            ):
+                continue
+            targets = [str(address) for address in addresses if address in network]
+            if not targets:
+                continue
+            key = str(network)
+            if key not in latest or started > latest[key]["recorded_at"]:
+                latest[key] = dict(
+                    source=str(source),
+                    gateway=str(gateway) if gateway else None,
+                    scope=scope,
+                    sampled="/" in scope,
+                    targets=sorted(targets, key=ipaddress.ip_address),
+                    recorded_at=started,
+                    artifact=relative,
+                )
+    return [latest[key] for key in sorted(latest)]
+
+
 def topology(ctx):
     """Only Nmap traceroute provides edges. Discovered hosts are separately identified."""
     with connect(ctx.db_path) as conn:
         observations = [
             json.loads(r[0]) for r in conn.execute("SELECT records FROM imports ORDER BY imported")
         ]
-        hosts = [dict(r) for r in conn.execute("SELECT ip,os,hops FROM hosts")]
+        hosts = [dict(r) for r in conn.execute("SELECT ip,os,hops FROM hosts WHERE state='up'")]
     nodes = {h["ip"]: dict(id=h["ip"], kind="target", os=h["os"], hops=h["hops"]) for h in hosts}
+    live_targets = set(nodes)
     edges = set()
     for records in observations:
         for host in records:
+            if host["ip"] not in live_targets:
+                continue
             previous, previous_ttl = None, None
             for hop in sorted(host.get("trace", []), key=lambda h: int(h.get("ttl", 0))):
                 address = hop.get("ipaddr")
@@ -121,6 +177,7 @@ def topology(ctx):
     return dict(
         nodes=list(nodes.values()),
         edges=[dict(source=a, target=b) for a, b in sorted(edges)],
+        routes=recorded_routes(ctx, live_targets),
     )
 
 
