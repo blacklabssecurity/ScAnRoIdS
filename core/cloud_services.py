@@ -48,8 +48,8 @@ def catalog_rows():
 def cloud_service_profile(provider, rows=None):
     rows = catalog_rows() if rows is None else rows
     selected = [row for row in rows if provider == "ALL" or provider in row[2] or "ALL" in row[2]]
-    tcp = sorted(port for protocol, port, _, _ in selected if protocol == "tcp")
-    udp = sorted(port for protocol, port, _, _ in selected if protocol == "udp")
+    tcp = sum(protocol == "tcp" for protocol, _, _, _ in selected)
+    udp = sum(protocol == "udp" for protocol, _, _, _ in selected)
     if not tcp or not udp:
         raise ValueError(f"Missing TCP or UDP cloud services for {provider}")
     database = CATALOG
@@ -68,7 +68,7 @@ def cloud_service_profile(provider, rows=None):
                     temporary.replace(database)
                 finally:
                     temporary.unlink(missing_ok=True)
-    return database, f"T:{','.join(map(str, tcp))},U:{','.join(map(str, udp))}"
+    return database, max(tcp, udp)
 
 
 if __name__ == "__main__":

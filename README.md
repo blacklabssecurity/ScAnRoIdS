@@ -61,7 +61,7 @@ Scan 65 checks directory and DNS service ports. It offers an additional DNS SRV 
 
 Scans 80–83 and 89 check TCP and UDP exposure against explicitly supplied IP addresses or a file of literal IP addresses. Use one address family per run. Setup generates `aws-services`, `azure-services`, `gcp-services`, and `k8s-services` beside `data/cloud-services`. Each provider database includes its own tag and `[ALL]`. Scan 89 uses the full source catalog directly. A cloud profile refreshes its generated database when the source entries change.
 
-The dry-run command shows the selected `--servicedb` path and explicit TCP and UDP port lists. The explicit lists cover every selected catalog entry. Results describe observed exposure, and the profiles stop after Phase 1.
+The dry-run command shows the selected `--servicedb` path and a `--top-ports` limit large enough to cover both protocols in that database. Nmap enables fast mode with `--servicedb`, which is incompatible with `-p`. Results describe observed exposure, and the profiles stop after Phase 1.
 
 ## Cloud Phase 2 evidence import
 

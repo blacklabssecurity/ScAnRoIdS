@@ -480,8 +480,9 @@ def prepare_profile(ctx, choice, args, targets):
             raise ValueError("Cloud exposure checks require one IP address family per run")
         if versions == {6}:
             flags += " -6"
-        database, ports = cloud_service_profile(CLOUD_PROVIDERS[choice])
-        flags += f" --servicedb {shlex.quote(str(database))} -p {ports}"
+        database, top_ports = cloud_service_profile(CLOUD_PROVIDERS[choice])
+        # Nmap enables fast mode with --servicedb, which conflicts with -p.
+        flags += f" --servicedb {shlex.quote(str(database))} --top-ports {top_ports}"
     if choice == "46":
         if not yes("Proceed with ICS discovery against the training scope?"):
             return None, None
