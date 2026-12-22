@@ -475,6 +475,30 @@ dialog::backdrop {
 .topology-hosts small {
   display: block;
 }
+.topology-route {
+  margin-block: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.topology-route summary {
+  cursor: pointer;
+}
+.topology-route-path {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+.topology-route-path > strong + strong::before {
+  content: "";
+  display: inline-block;
+  width: 24px;
+  margin-right: 12px;
+  border-top: 2px dashed var(--muted);
+  vertical-align: middle;
+}
 #topology-view svg {
   display: block;
   min-width: 100%;

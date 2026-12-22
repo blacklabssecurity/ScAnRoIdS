@@ -79,13 +79,33 @@ def main():
         ]
         page.route(
             "**/api/topology",
-            lambda route: route.fulfill(json={"nodes": original_nodes, "edges": []}),
+            lambda route: route.fulfill(
+                json={
+                    "nodes": original_nodes,
+                    "edges": [],
+                    "routes": [
+                        {
+                            "source": "198.51.100.5",
+                            "gateway": "198.51.100.1",
+                            "scope": "192.0.2.0/24",
+                            "sampled": True,
+                            "targets": ["192.0.2.1"],
+                            "recorded_at": "2026-12-06T00:00:00Z",
+                            "artifact": "artifacts/example_capture.json",
+                        }
+                    ],
+                }
+            ),
         )
         page.get_by_role("button", name="Refresh topology").click()
         expect(page.get_by_text("No measured route links in this session.")).to_be_visible()
-        expect(page.locator(".topology-hosts li")).to_have_count(34)
-        expect(page.locator(".topology-hosts li").last).to_contain_text("192.0.2.34")
+        expect(page.locator("#topology-view > .topology-hosts li")).to_have_count(34)
+        expect(page.locator("#topology-view > .topology-hosts li").last).to_contain_text(
+            "192.0.2.34"
+        )
         expect(page.locator("#topology-view svg")).to_have_count(0)
+        page.get_by_text("Subnet sample · 192.0.2.0/24 · 1 live target").click()
+        expect(page.get_by_text("Gateway 198.51.100.1")).to_be_visible()
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.set_viewport_size({"width": 1512, "height": 1100})

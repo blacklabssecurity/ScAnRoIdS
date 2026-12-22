@@ -51,7 +51,7 @@ Process groups, including helpers, are terminated and reaped on completion, erro
 
 ## Evidence and teaching
 
-OS match names from Nmap take precedence. TTL estimates remain labeled; absent TTL stays unknown. Hop distance and topology edges require Nmap distance/traceroute evidence. TCP window sizes are not combined into a confident OS guess: raw fingerprint evidence needs more context than the proposed lookup table provides.
+OS match names from Nmap take precedence. TTL estimates remain labeled; absent TTL stays unknown. Hop distance and topology edges require Nmap distance/traceroute evidence. Topology lists only hosts currently observed up as targets. Separately, recorded capture route samples show the selected scanner address and next hop. A subnet sample is associated with live hosts in its scope and establishes no individual path to those hosts. TCP window sizes are not combined into a confident OS guess: raw fingerprint evidence needs more context than the proposed lookup table provides.
 
 The domain-controller highlight follows the specification's **complete set of configured TCP ports**, rather than tagging a host from one matching port. This remains an indicator, not proof of an AD domain controller. SearchSploit output is an exploit reference, not verified vulnerability evidence.
 

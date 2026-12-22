@@ -617,6 +617,7 @@ async function loadTopology() {
       view.append(el("p", "No measured route links in this session.", "muted"));
     }
     if (linked.length) renderTopologyGraph(view, linked, data.edges);
+    if (data.routes?.length) renderRecordedRoutes(view, data.routes);
     if (unlinked.length) {
       view.append(el("h3", "Hosts without measured route links"));
       const list = el("ul", undefined, "topology-hosts");
@@ -632,6 +633,28 @@ async function loadTopology() {
     $("topology-view").replaceChildren(
       el("p", "Topology unavailable. Use Refresh topology to retry.", "muted"),
     );
+  }
+}
+function renderRecordedRoutes(view, routes) {
+  view.append(el("h3", "Recorded scanner routes"));
+  view.append(el("p", "Dashed connectors show the scanner’s recorded next hop. Target paths beyond it require traceroute evidence.", "muted"));
+  for (const route of routes) {
+    const card = el("details", undefined, "topology-route");
+    card.append(el("summary", `${route.sampled ? "Subnet sample" : "Host route"} · ${route.scope} · ${route.targets.length} live target${route.targets.length === 1 ? "" : "s"}`));
+    const path = el("div", undefined, "topology-route-path");
+    path.append(el("strong", `Scanner ${route.source}`));
+    if (route.gateway) path.append(el("strong", `Gateway ${route.gateway}`));
+    else path.append(el("span", "On-link route", "muted"));
+    card.append(path);
+    const targets = el("ul", undefined, "topology-hosts");
+    for (const target of route.targets) targets.append(el("li", target));
+    card.append(
+      el("p", route.sampled ? "Live hosts in the sampled subnet" : "Live target", "muted"),
+      targets,
+      el("p", `Recorded ${new Date(route.recorded_at).toLocaleString()}`, "small muted"),
+      fileLink(route.artifact, "Capture report ↗"),
+    );
+    view.append(card);
   }
 }
 function renderTopologyGraph(view, nodes, edges) {
