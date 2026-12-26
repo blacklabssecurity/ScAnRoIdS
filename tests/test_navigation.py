@@ -234,3 +234,29 @@ def test_open_saved_session_reuses_database_and_evidence(
     assert data["confirmed_open"] == 4
     assert data["jobs"][0]["id"] == "saved-job"
     assert any(row["path"] == "artifacts/saved.png" for row in data["artifacts"])
+
+
+@pytest.mark.parametrize("approve", [True, False])
+def test_ssh_followup_runs_only_the_selected_open_service(ctx, fixture_xml, monkeypatch, approve):
+    from core import scanner
+    from core.parser import import_scan
+
+    import_scan(fixture_xml, ctx)
+    recorded = []
+    answers(monkeypatch, ["1", "y" if approve else "n"])
+    monkeypatch.setattr(app, "_BATCH", False)
+    monkeypatch.setattr(scanner, "preflight", lambda *args: None)
+    monkeypatch.setattr(scanner, "get_local_ips", lambda: [])
+    monkeypatch.setattr(
+        scanner,
+        "run_command",
+        lambda ctx, argv, **kwargs: recorded.append(argv) or {"status": "completed"},
+    )
+    app.ssh_followup(ctx)
+    if not approve:
+        assert recorded == []
+        return
+    (argv,) = recorded
+    assert argv[-1] == "192.0.2.10"
+    assert argv[argv.index("-p") + 1] == "22"
+    assert argv[argv.index("--script") + 1] == "ssh-hostkey,ssh2-enum-algos"
