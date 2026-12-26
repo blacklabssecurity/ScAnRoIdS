@@ -138,6 +138,7 @@ def recorded_routes(ctx, live_targets):
             key = str(network)
             if key not in latest or started > latest[key]["recorded_at"]:
                 latest[key] = dict(
+                    interface=route.get("interface"),
                     source=str(source),
                     gateway=str(gateway) if gateway else None,
                     scope=scope,
@@ -146,7 +147,30 @@ def recorded_routes(ctx, live_targets):
                     recorded_at=started,
                     artifact=relative,
                 )
-    return [latest[key] for key in sorted(latest)]
+    retained = {}
+    scopes = sorted(map(ipaddress.ip_network, latest), key=lambda scope: scope.prefixlen)
+    for scope in scopes:
+        route = latest[str(scope)]
+        parent = next(
+            (
+                candidate
+                for parent_scope, candidate in reversed(retained.items())
+                if parent_scope.version == scope.version and scope.subnet_of(parent_scope)
+            ),
+            None,
+        )
+        path_fields = ("source", "gateway", "interface")
+        if parent and all(route[field] == parent[field] for field in path_fields):
+            continue
+        retained[scope] = route
+
+    # Assign each live IP to the most specific visible card. A host-specific
+    # route remains distinct when it disagrees with the containing subnet sample.
+    assigned = set()
+    for route in reversed(retained.values()):
+        route["targets"] = [target for target in route["targets"] if target not in assigned]
+        assigned.update(route["targets"])
+    return [retained[scope] for scope in sorted(retained, key=str) if retained[scope]["targets"]]
 
 
 def topology(ctx):

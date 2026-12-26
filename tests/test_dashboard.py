@@ -228,6 +228,49 @@ def test_topology_separates_live_targets_and_recorded_next_hops(ctx):
     assert route["targets"] == [f"192.0.2.{idx}" for idx in range(1, 36)]
 
 
+def test_topology_consolidates_audits_and_retains_route_changes(ctx):
+    with connect(ctx.db_path) as conn:
+        conn.executemany(
+            "INSERT INTO hosts (ip,state) VALUES (?,'up')",
+            [(f"192.0.2.{index}",) for index in range(1, 4)],
+        )
+
+    def save(name, scope, gateway, time):
+        path = ctx.dirs["artifacts"] / f"{name}_capture.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "started": time,
+                    "targets": [scope],
+                    "routes": [
+                        {
+                            "target": scope,
+                            "source": "198.51.100.5",
+                            "gateway": gateway,
+                            "interface": "eth0",
+                            "status": "known",
+                        }
+                    ],
+                }
+            )
+        )
+
+    save("discovery_demo", "192.0.2.0/24", "198.51.100.1", "2026-12-06T00:00:00Z")
+    save("audit_one", "192.0.2.1", "198.51.100.1", "2026-12-06T00:01:00Z")
+    save("audit_two", "192.0.2.2", "198.51.100.1", "2026-12-06T00:01:00Z")
+    assert len(topology(ctx)["routes"]) == 1
+
+    save("audit_switch", "192.0.2.2", "198.51.100.2", "2026-12-06T00:02:00Z")
+    subnet, changed = topology(ctx)["routes"]
+    assert subnet["targets"] == ["192.0.2.1", "192.0.2.3"]
+    assert changed["targets"] == ["192.0.2.2"]
+    assert changed["gateway"] == "198.51.100.2"
+
+    save("audit_restored", "192.0.2.2", "198.51.100.1", "2026-12-06T00:03:00Z")
+    (subnet,) = topology(ctx)["routes"]
+    assert subnet["targets"] == ["192.0.2.1", "192.0.2.2", "192.0.2.3"]
+
+
 def test_stale_heartbeat_is_not_active(app, ctx):
     old = (datetime.now(timezone.utc) - timedelta(seconds=60)).isoformat()
     with connect(ctx.db_path) as conn:

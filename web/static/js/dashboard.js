@@ -646,6 +646,7 @@ function renderRecordedRoutes(view, routes) {
     if (route.gateway) path.append(el("strong", `Gateway ${route.gateway}`));
     else path.append(el("span", "On-link route", "muted"));
     card.append(path);
+    if (route.interface) card.append(el("p", `Interface ${route.interface}`, "small muted"));
     const targets = el("ul", undefined, "topology-hosts");
     for (const target of route.targets) targets.append(el("li", target));
     card.append(
