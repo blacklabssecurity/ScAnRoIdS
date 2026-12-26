@@ -9,7 +9,7 @@ Quick start: .venv/bin/python main.py --doctor
 """
 
 import argparse
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from contextvars import ContextVar
 import fcntl
 import hashlib
@@ -288,6 +288,18 @@ def import_file(ctx, path):
     if path != destination:
         shutil.copyfile(path, destination)
     log_success(f"Imported {hosts} live hosts and {services} open services from {path.name}")
+
+
+def saved_session_root(path):
+    root = path.expanduser().resolve()
+    if root.name == "artifacts" and (root / "session.db").is_file():
+        root = root.parent
+    database = root / "artifacts" / "session.db"
+    if not database.is_file():
+        raise ValueError("Choose a saved session root or its artifacts directory with session.db")
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as conn:
+        conn.execute("SELECT ip FROM scan_results LIMIT 1").fetchall()
+    return root
 
 
 def select_session(root):
@@ -773,8 +785,20 @@ def run(args):
     _BATCH = args.non_interactive
     if args.view_only and args.scan:
         raise ValueError("--view-only cannot be combined with --scan")
-    if args.resume:
-        ctx = ScanContext(resume_path=args.resume)
+    outcome = run_session(args)
+    while isinstance(outcome, Path):
+        outcome = run_session(args, saved_path=outcome)
+    return outcome
+
+
+def run_session(args, *, saved_path=None):
+    if saved_path:
+        ctx = ScanContext(resume_path=saved_path)
+    elif args.resume:
+        path = args.resume.expanduser().resolve()
+        if path.name == "artifacts":
+            path = saved_session_root(path)
+        ctx = ScanContext(resume_path=path)
     elif args.customer:
         ctx = ScanContext(args.customer, root=args.data_dir)
     elif not (args.imports or args.import_aws_config) and yes(
@@ -798,20 +822,20 @@ def run(args):
         navigation_token = None
         try:
             notes = [f"[i] Session directory: {ctx.base_path}"]
-            if args.resume:
+            if args.resume and not saved_path:
                 pre_flight_check(ctx)
             # Refresh the managed guide on resume; do not leave stale recipes
             # from a previous installation/tool-health state in the viewer.
             capture_guide(ctx)
-            for path in args.imports:
+            for path in [] if saved_path else args.imports:
                 import_file(ctx, path)
-            if args.import_aws_config:
+            if args.import_aws_config and not saved_path:
                 from core.cloud_inventory import import_aws_config
 
                 for path in args.import_aws_config:
                     report = import_aws_config(ctx, path)
                     log_success(f"AWS inventory: {report.name}")
-            if args.compare:
+            if args.compare and not saved_path:
                 from core.comparison import compare_sessions
 
                 log_success(f"Comparison: {compare_sessions(ctx, args.compare)}")
@@ -862,7 +886,7 @@ def run(args):
             if args.view_only or args.exit_after or args.scan:
                 print(session_notes, end="")
             navigation_token = _SESSION_NAVIGATION.set(True)
-            if args.scan:
+            if args.scan and not saved_path:
                 try:
                     succeeded = execute_selection(ctx, args.scan, args)
                 except BackToMenu:
@@ -881,7 +905,9 @@ def run(args):
                     mode = "enabled" if ctx.greedy else "disabled"
                     print(get_banner(session_notes))
                     print(f"[i] GREEDY: {mode}")
-                commands = "i=import, p=audit plan, c=compare, a=PCAP analysis"
+                commands = (
+                    "o=open saved session, i=import, p=audit plan, c=compare, a=PCAP analysis"
+                )
                 if not args.view_only:
                     commands += ", t=external tools"
                 print("Session commands: " + commands + ", b=back, q=exit")
@@ -897,6 +923,14 @@ def run(args):
                     if choice in ("b", "back"):
                         log_note("Already at the main session menu.")
                         continue
+                    if choice == "o":
+                        path = saved_session_root(
+                            Path(ask("Saved session root or artifacts directory:"))
+                        )
+                        if path == ctx.base_path:
+                            log_note("This session is already open.")
+                            continue
+                        return path
                     if choice == "i":
                         import_file(ctx, Path(ask("Nmap XML/GNMAP path:")))
                     elif choice == "p":

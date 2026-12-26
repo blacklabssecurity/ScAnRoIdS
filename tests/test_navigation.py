@@ -187,3 +187,50 @@ def test_exit_cleanup_closes_viewer_even_if_guide_refresh_fails(tmp_path, monkey
 INPUT: Scripted instructor input and controlled scan/viewer stubs.
 OUTPUT: Regression checks for back navigation, clean exit and retained session evidence.
 """
+
+
+@pytest.mark.parametrize("use_artifacts", [False, True])
+def test_open_saved_session_reuses_database_and_evidence(
+    tmp_path, monkeypatch, ctx, fixture_xml, use_artifacts
+):
+    from core.dashboard import snapshot
+    from core.parser import import_scan
+
+    import_scan(fixture_xml, ctx)
+    screenshot = ctx.dirs["artifacts"] / "saved.png"
+    screenshot.write_bytes(b"synthetic screenshot")
+    with connect(ctx.db_path) as conn:
+        conn.execute(
+            "INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (
+                "saved-job",
+                "nmap",
+                "2 / audit",
+                "synthetic",
+                "completed",
+                "time",
+                "time",
+                0,
+                "logs/audit.log",
+                None,
+            ),
+        )
+    path = ctx.dirs["artifacts"] if use_artifacts else ctx.base_path
+    answers(monkeypatch, ["o", str(path), "q"])
+    opened = []
+    closed = []
+
+    def dashboard(session, *args, **kwargs):
+        opened.append((session.base_path, snapshot(session)))
+        return SimpleNamespace(close=lambda: closed.append(session.base_path))
+
+    monkeypatch.setattr("core.dashboard.start_dashboard", dashboard)
+    monkeypatch.setattr(app, "pre_flight_check", lambda *args: pytest.fail("Must not replay XML"))
+    monkeypatch.setattr(app, "deploy_scan", lambda *args: pytest.fail("Must not launch a scan"))
+    assert app.main(["--customer", "Current", "--data-dir", str(tmp_path), "--no-browser"]) == 0
+    root, data = opened[-1]
+    assert root == ctx.base_path
+    assert closed == [entry[0] for entry in opened]
+    assert data["confirmed_open"] == 4
+    assert data["jobs"][0]["id"] == "saved-job"
+    assert any(row["path"] == "artifacts/saved.png" for row in data["artifacts"])
