@@ -61,6 +61,10 @@ In Scan 99, Phase 1 uses the supplied target and port scope. Phase 2 uses the au
   --scan 99 --phase 1 --targets 192.0.2.10 --flags '-sU -p 53' --dry-run
 ```
 
+## Follow up on one SSH service
+
+From the terminal session menu, enter `f` to list confirmed-open SSH services on live hosts. Choose one entry and review the target IP, TCP port, and check names before confirming. The follow-up records the advertised SSH algorithms and host keys under **History → Run evidence**. It uses the session's capture settings. Enter `b` to return to the menu.
+
 ## Review domain and DNS evidence
 
 Scan 65 records directory and DNS service observations. It exports observed-up hosts that match the configured DC port signature to `targets/hosts_dc.txt`. The signature indicates a likely domain controller. The optional interactive DNS SRV lookup adds a report when you provide a domain and an authorized resolver. It can corroborate an observed host and requires `dig` from the optional `dnsutils` package.

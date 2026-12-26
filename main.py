@@ -590,6 +590,34 @@ def external_tools(ctx):
         )
 
 
+def ssh_followup(ctx, *, dry_run=False):
+    from modules.tools import services
+
+    endpoints = sorted(
+        (row["ip"], row["port"])
+        for row in services(ctx)
+        if row["protocol"] == "tcp" and (row["service"] or "").lower() == "ssh"
+    )
+    if not endpoints:
+        log_note("This session has no confirmed open SSH services on live hosts.")
+        return
+    print("\n[ PHASE 2 — SINGLE-SERVICE SSH INVENTORY ]")
+    for index, (address, port) in enumerate(endpoints, 1):
+        print(f"    > {index}) {address} · {port}/tcp")
+    choice = int(ask("SSH service number:"))
+    if not 1 <= choice <= len(endpoints):
+        raise ValueError("SSH service number out of range")
+    address, port = endpoints[choice - 1]
+    family = "-6 " if ipaddress.ip_address(address).version == 6 else ""
+    profile = {
+        "name": "SSH host keys and algorithms",
+        "flags": f"{family}-n -Pn -sT -sV -p {port} --script ssh-hostkey,ssh2-enum-algos",
+    }
+    print(f"Target: {address} · {port}/tcp | Checks: SSH host keys and advertised algorithms")
+    if not dry_run and yes("Run this single-service follow-up?"):
+        deploy_scan(ctx, [address], profile, 2, "ssh-followup")
+
+
 def select_discovered_targets(ctx, *, include_dc=False):
     choices = []
     root = ctx.dirs["targets"].resolve()
@@ -909,7 +937,7 @@ def run_session(args, *, saved_path=None):
                     "o=open saved session, i=import, p=audit plan, c=compare, a=PCAP analysis"
                 )
                 if not args.view_only:
-                    commands += ", t=external tools"
+                    commands += ", f=SSH follow-up, t=external tools"
                 print("Session commands: " + commands + ", b=back, q=exit")
                 choice = ask(
                     "View session / select scan ID:"
@@ -943,6 +971,8 @@ def run_session(args, *, saved_path=None):
                         from modules.analysis import analyze_capture
 
                         analyze_capture(ctx, Path(ask("PCAP path:")))
+                    elif choice == "f" and not args.view_only:
+                        ssh_followup(ctx, dry_run=args.dry_run)
                     elif choice == "t" and not args.view_only:
                         external_tools(ctx)
                     elif choice in SCAN_LIBRARY and not args.view_only:
