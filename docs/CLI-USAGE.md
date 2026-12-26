@@ -27,6 +27,8 @@ Use **Resume** when you have the original session. Point it at the directory tha
 .venv/bin/python main.py --resume /path/to/session --view-only
 ```
 
+From an open session, enter `o` (**open saved session**) and provide either the saved session root or its `artifacts/` directory. The dashboard switches to that session using its saved database. Existing browser viewers sign in again with the password shown for the newly opened session.
+
 The saved database supplies inventory and history. **Artifacts** links to the saved files, **History → Run evidence** opens the available per-job evidence, and the authenticated gallery shows the session's saved screenshots. If you move a session, stop the original controller before copying its entire directory. Omit `--view-only` to continue the session from the terminal.
 
 ## Import individual scan files

@@ -273,6 +273,8 @@ def create_app(ctx, password=None, secure_cookie=False):
     ctx.db_path = init_db(ctx)
     app = Flask(__name__, template_folder="../web/templates", static_folder="../web/static")
     app.secret_key = secrets.token_bytes(32)
+    stopping = threading.Event()
+    app.extensions["viewer_stopping"] = stopping
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -400,7 +402,7 @@ def create_app(ctx, password=None, secure_cookie=False):
         def stream():
             nonlocal cursor
             end = time.monotonic() + 20
-            while time.monotonic() < end:
+            while not stopping.is_set() and time.monotonic() < end:
                 with connect(ctx.db_path) as conn:
                     rows = conn.execute(
                         "SELECT * FROM events WHERE id>? ORDER BY id LIMIT 100",
@@ -411,7 +413,7 @@ def create_app(ctx, password=None, secure_cookie=False):
                     yield f"id: {cursor}\ndata: {json.dumps(dict(row))}\n\n"
                 if not rows:
                     yield "retry: 1000\nevent: heartbeat\ndata: {}\n\n"
-                    time.sleep(1)
+                    stopping.wait(1)
 
         return Response(stream(), mimetype="text/event-stream", headers={"X-Accel-Buffering": "no"})
 
@@ -449,6 +451,29 @@ def create_app(ctx, password=None, secure_cookie=False):
     return app
 
 
+class DashboardServer:
+    def __init__(self, server, thread, app, handler, channels):
+        self.server = server
+        self.thread = thread
+        self.app = app
+        self.handler = handler
+        self.channels = channels
+        self.effective_port = server.effective_port
+
+    def close(self):
+        from waitress.wasyncore import close_all
+
+        self.app.extensions["viewer_stopping"].set()
+        try:
+            self.server.task_dispatcher.shutdown()
+        finally:
+            close_all(self.channels)
+            self.thread.join(timeout=2)
+            logging.getLogger("waitress").removeHandler(self.handler)
+            self.app.logger.removeHandler(self.handler)
+            self.handler.close()
+
+
 def start_dashboard(
     ctx, host="127.0.0.1", port=8888, password=None, threads=32, *, secure_cookie=False
 ):
@@ -459,17 +484,22 @@ def start_dashboard(
     handler = RotatingFileHandler(
         ctx.dirs["logs"] / "dashboard.log", maxBytes=5 * 1024 * 1024, backupCount=3
     )
-    app.logger.addHandler(handler)
-    logging.getLogger("waitress").addHandler(handler)
     proxy = (
         {"trusted_proxy": "127.0.0.1", "trusted_proxy_headers": {"x-forwarded-for"}}
         if secure_cookie and host == "127.0.0.1"
         else {}
     )
-    server = create_server(app, host=host, port=port, threads=threads, **proxy)
+    channels = {}
+    try:
+        server = create_server(app, host=host, port=port, threads=threads, map=channels, **proxy)
+    except Exception:
+        handler.close()
+        raise
+    app.logger.addHandler(handler)
+    logging.getLogger("waitress").addHandler(handler)
     thread = threading.Thread(target=server.run, name="dashboard", daemon=True)
     thread.start()
-    return server
+    return DashboardServer(server, thread, app, handler, channels)
 
 
 """
